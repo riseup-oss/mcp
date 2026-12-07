@@ -1,0 +1,23 @@
+import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { registerBudgetTool } from './budget.js';
+import { registerTransactionsTool } from './transactions.js';
+import { registerMortgagesTool } from './mortgages.js';
+import { registerBalancesTools } from './balances.js';
+import { registerBenchmarksTool } from './benchmarks.js';
+import { registerFutureBalancesTool } from './future-balances.js';
+import { registerSavingsInvestmentsTools } from './savings-investments.js';
+import { registerLoansTool } from './loans.js';
+import { registerFeedbackTool } from './feedback.js';
+
+// Every tool of the server. The feedback tool's tool_name list must name all of them (checked in tests/feedback.test.ts).
+export function registerAllTools(server: McpServer): void {
+  registerBudgetTool(server);
+  registerTransactionsTool(server);
+  registerMortgagesTool(server);
+  registerBalancesTools(server);
+  registerBenchmarksTool(server);
+  registerFutureBalancesTool(server);
+  registerSavingsInvestmentsTools(server);
+  registerLoansTool(server);
+  registerFeedbackTool(server);
+}

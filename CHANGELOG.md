@@ -5,6 +5,25 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.11.0] - 2026-12-07
+
+### Added
+
+- New tool `send_riseup_feedback` (works with any valid token). It sends feedback or a bug
+  report about these tools to RiseUp's product team: something you wanted that
+  the tools can't do, a tool that failed or returned confusing data, a
+  misleading tool description, or your opinion of the connector. The agent may
+  send a report on its own when a tool blocks or confuses it (`source: "agent"`);
+  a report from you (`source: "user"`) is shown to you and sent only after you
+  confirm. It returns `status`: `received`, `rate_limited` (up to 5 reports per
+  customer per day), `rejected` (RiseUp refused it and it wasn't saved) or
+  `unconfirmed` (a server or network error after sending, so it may have been
+  saved and must not be sent again). If the API's general per-token request limit
+  is hit instead, the answer is `rejected` and says how long to wait. It's not a
+  support ticket and nobody replies.
+  It's the package's only write call and changes nothing in your data. See the
+  [feedback reference](./docs/reference/feedback.md).
+
 ## [0.10.0] - 2026-11-15
 
 ### Added
