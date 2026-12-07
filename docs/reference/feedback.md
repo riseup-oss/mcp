@@ -1,6 +1,6 @@
 # Feedback endpoint
 
-Requires the `budget:read` scope. Send your PAT in the `Authorization` header:
+Needs no particular scope: any valid PAT works, since the endpoint reads no data. Send your PAT in the `Authorization` header:
 
 ```
 Authorization: Bearer riseup_pat_...
@@ -54,4 +54,4 @@ See [the errors page](../errors.md) for the full catalog. The endpoint-specific 
 
 - **`400`** if a field is missing, isn't one of the listed values, `feedback_text` isn't 20 to 2,000 characters, or a text contains a character that isn't allowed. The body describes the validation failure.
 - **`429`** with `{ "status": "rate_limited" }` after 5 reports by the same customer within 24 hours. The general per-token limits in [rate limits](../rate-limits.md) apply too, with their own `429` body (`error: "rate_limit_exceeded"`) and a `Retry-After` header. That one is not the feedback limit: wait the time it names and send again.
-- **`401`** / **`403`** as documented in the auth pages. A `403` here means your token is missing `budget:read`.
+- **`401`** as documented in the auth pages.
