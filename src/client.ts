@@ -76,16 +76,41 @@ function _validateApiBase(rawBase: string): string {
   return rawBase;
 }
 
+// A non-2xx answer from the RiseUp API. `status` lets a tool tell e.g. a rate limit (429) from other failures.
+// `body` is the parsed JSON error body (undefined when the body wasn't JSON), so a tool can tell which error it is.
+// `retryAfterSeconds` is how long the API asked to wait: the Retry-After header, or the body's retryAfterSeconds.
+export class RiseupApiError extends Error {
+  constructor(readonly status: number, message: string, readonly body?: unknown, readonly retryAfterSeconds?: number) {
+    super(message);
+    this.name = 'RiseupApiError';
+  }
+}
+
 export async function riseupGet<T>(config: RiseupClientConfig, path: string): Promise<T> {
+  return _request<T>(config, path, { method: 'GET' });
+}
+
+// The only write: send_riseup_feedback sends a feedback report. It never changes the customer's data.
+export async function riseupPost<T>(config: RiseupClientConfig, path: string, body: unknown): Promise<T> {
+  return _request<T>(config, path, { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' } });
+}
+
+async function _request<T>(
+  config: RiseupClientConfig,
+  path: string,
+  init: { method: 'GET' | 'POST', body?: string, headers?: Record<string, string> },
+): Promise<T> {
   const url = `${config.apiBase}${path}`;
   let response: Response;
   try {
     response = await fetch(url, {
-      method: 'GET',
+      method: init.method,
       headers: {
         Authorization: `Bearer ${config.pat}`,
         Accept: 'application/json',
+        ...init.headers,
       },
+      ...(init.body === undefined ? {} : { body: init.body }),
     });
   } catch (e) {
     const cause = (e as { cause?: { code?: string, message?: string } }).cause;
@@ -93,17 +118,35 @@ export async function riseupGet<T>(config: RiseupClientConfig, path: string): Pr
     throw new Error(`Network error calling ${url}: ${detail}`);
   }
   if (response.status === 401) {
-    throw new Error(`RiseUp PAT was rejected (401). Token may be expired or revoked. Recreate at ${TOKENS_URL}`);
+    throw new RiseupApiError(401, `RiseUp PAT was rejected (401). Token may be expired or revoked. Recreate at ${TOKENS_URL}`);
   }
   if (response.status === 403) {
     const detail = await _parse403Detail(response);
-    throw new Error(`RiseUp PAT lacks the required scope (403).${detail} Recreate the token with the right scopes at ${TOKENS_URL}`);
+    throw new RiseupApiError(403, `RiseUp PAT lacks the required scope (403).${detail} Recreate the token with the right scopes at ${TOKENS_URL}`);
   }
   if (!response.ok) {
-    const body = await response.text();
-    throw new Error(`RiseUp API ${response.status}: ${body.slice(0, 200)}`);
+    const text = await response.text();
+    const body = _parseJson(text);
+    throw new RiseupApiError(
+      response.status, `RiseUp API ${response.status}: ${text.slice(0, 200)}`, body, _retryAfterSeconds(response, body),
+    );
   }
   return (await response.json()) as T;
+}
+
+function _parseJson(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+}
+
+// The header wins; the body's retryAfterSeconds carries the same value for the general rate limit.
+function _retryAfterSeconds(response: Response, body: unknown): number | undefined {
+  const header = response.headers.get('Retry-After');
+  const candidates = [header === null ? undefined : Number(header), (body as { retryAfterSeconds?: unknown } | null)?.retryAfterSeconds];
+  return candidates.find((value): value is number => typeof value === 'number' && Number.isFinite(value) && value > 0);
 }
 
 async function _parse403Detail(response: Response): Promise<string> {

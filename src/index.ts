@@ -9,10 +9,11 @@ import { registerBenchmarksTool } from './tools/benchmarks.js';
 import { registerFutureBalancesTool } from './tools/future-balances.js';
 import { registerSavingsInvestmentsTools } from './tools/savings-investments.js';
 import { registerLoansTool } from './tools/loans.js';
+import { registerFeedbackTool } from './tools/feedback.js';
 
 const server = new McpServer({
   name: 'riseup-mcp',
-  version: '0.10.0',
+  version: '0.11.0',
 });
 
 registerBudgetTool(server);
@@ -23,6 +24,7 @@ registerBenchmarksTool(server);
 registerFutureBalancesTool(server);
 registerSavingsInvestmentsTools(server);
 registerLoansTool(server);
+registerFeedbackTool(server);
 
 const transport = new StdioServerTransport();
 await server.connect(transport);

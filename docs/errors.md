@@ -37,7 +37,7 @@ The scope each MCP tool needs:
 
 | Scope | Tools |
 |---|---|
-| `budget:read` | `get_budget`, `get_transactions` |
+| `budget:read` | `get_budget`, `get_transactions`, `send_riseup_feedback` |
 | `balances:read` | `get_current_bank_balances_data`, `get_historical_bank_balances_data` |
 | `mortgages:read` | `get_mortgages_data` |
 | `benchmarks:read` | `get_benchmarks_data` |

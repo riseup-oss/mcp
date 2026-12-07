@@ -30,7 +30,7 @@ Visit RiseUp's [developer tokens page](https://input.riseup.co.il/developer/toke
 
 | Scope | Shown on the page as | Enables |
 |---|---|---|
-| `budget:read` | תקציב | `get_budget`, `get_transactions`, `get_future_bank_balances_prediction` (together with `balances:read`) |
+| `budget:read` | תקציב | `get_budget`, `get_transactions`, `get_future_bank_balances_prediction` (together with `balances:read`), `send_riseup_feedback` |
 | `balances:read` | יתרות בנק | `get_current_bank_balances_data`, `get_historical_bank_balances_data`, `get_future_bank_balances_prediction` (together with `budget:read`) |
 | `mortgages:read` | משכנתא | `get_mortgages_data` |
 | `benchmarks:read` | השוואה ללקוחות דומים | `get_benchmarks_data` |
@@ -102,8 +102,9 @@ const claude = new Claude({
 | `get_savings_data` | `savings-investments:read` | Get the customer's bank savings (deposits and savings plans): balance, rates and linkage, dates, exit points and the amount expected at the end. See the [savings reference](./docs/reference/savings.md). |
 | `get_investments_data` | `savings-investments:read` | Get the customer's securities accounts with their holdings (stocks, funds, index trackers, bonds): units, average buying price and current value. See the [investments reference](./docs/reference/investments.md). |
 | `get_loans_data` | `loans:read` | Get the customer's loans and overdraft frameworks (not mortgages): amount left to pay, original amount, rate and linkage, dates and, for some banks, the next payment. See the [loans reference](./docs/reference/loans.md). |
+| `send_riseup_feedback` | `budget:read` | Send feedback or a bug report about these tools to RiseUp's product team — from the user (after they confirm the text) or from the agent when a tool blocks or confuses it. Not a support ticket; up to 5 reports per customer per day. See the [feedback reference](./docs/reference/feedback.md). |
 
-The balance tools need a token with the `balances:read` scope (`get_future_bank_balances_prediction` needs `budget:read` as well), `get_mortgages_data` needs `mortgages:read`, `get_benchmarks_data` needs `benchmarks:read`, `get_savings_data` and `get_investments_data` need `savings-investments:read`, `get_loans_data` needs `loans:read`; `get_budget` and `get_transactions` work with `budget:read`. More tools (`get_cashflow`) coming in future releases.
+The balance tools need a token with the `balances:read` scope (`get_future_bank_balances_prediction` needs `budget:read` as well), `get_mortgages_data` needs `mortgages:read`, `get_benchmarks_data` needs `benchmarks:read`, `get_savings_data` and `get_investments_data` need `savings-investments:read`, `get_loans_data` needs `loans:read`; `get_budget`, `get_transactions` and `send_riseup_feedback` work with `budget:read`. More tools (`get_cashflow`) coming in future releases.
 
 ## Documentation
 
@@ -123,11 +124,12 @@ Longer-form docs live in [`docs/`](./docs):
 - [Savings reference](./docs/reference/savings.md) — deposits and savings plans: balance, rates, dates and exit points
 - [Investments reference](./docs/reference/investments.md) — securities accounts and their holdings
 - [Loans reference](./docs/reference/loans.md) — loans and overdraft frameworks: amount left to pay, rates, dates and next payment
+- [Feedback reference](./docs/reference/feedback.md) — sending feedback and bug reports about these tools to RiseUp's product team
 
 ## Security
 
 - The PAT lives only in your local MCP client config — it is **never** sent to Anthropic or any third party. The MCP server runs on your machine; it only communicates with the RiseUp API and your local MCP client.
-- The token is read-only. It cannot make changes to your account.
+- The token is read-only. It cannot make changes to your account. The one thing it can send is a feedback report (`send_riseup_feedback`), which changes nothing in your data.
 - Tokens expire after 30 days by default. Revoke a token any time at `/developer/tokens`.
 - Never share your token, paste it into a chat, or commit it to source control.
 
