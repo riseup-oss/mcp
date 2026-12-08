@@ -37,13 +37,15 @@ The scope each MCP tool needs:
 
 | Scope | Tools |
 |---|---|
-| `budget:read` | `get_budget`, `get_transactions`, `send_riseup_feedback` |
+| `budget:read` | `get_budget`, `get_transactions` |
 | `balances:read` | `get_current_bank_balances_data`, `get_historical_bank_balances_data` |
 | `mortgages:read` | `get_mortgages_data` |
 | `benchmarks:read` | `get_benchmarks_data` |
 | `savings-investments:read` | `get_savings_data`, `get_investments_data` |
 | `loans:read` | `get_loans_data` |
 | `balances:read` **and** `budget:read` | `get_future_bank_balances_prediction` |
+
+`send_riseup_feedback` needs no scope: any valid token can send feedback.
 
 ## `429 Too Many Requests`
 

@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- New tool `send_riseup_feedback` (`budget:read`). It sends feedback or a bug
+- New tool `send_riseup_feedback` (works with any valid token). It sends feedback or a bug
   report about these tools to RiseUp's product team: something you wanted that
   the tools can't do, a tool that failed or returned confusing data, a
   misleading tool description, or your opinion of the connector. The agent may
