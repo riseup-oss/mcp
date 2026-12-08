@@ -9,7 +9,7 @@ import {
 const VALID_TOKEN = 'riseup_pat_TEST_FIXTURE_not_a_real_token';
 const CONFIG: RiseupClientConfig = { pat: VALID_TOKEN, apiBase: 'http://localhost:3000' };
 const INPUT: FeedbackInput = {
-  source: 'agent',
+  trigger: 'unexpected_data',
   kind: 'bug',
   category: 'unexpected_data',
   impact: 'worked_around',
@@ -31,7 +31,20 @@ beforeEach(() => {
 describe('send_riseup_feedback input', () => {
   it('accepts a full input and a minimal one', () => {
     expect(schema.safeParse(INPUT).success).toBe(true);
-    expect(schema.safeParse({ source: 'user', kind: 'feedback', category: 'product_opinion', feedback_text: 'a'.repeat(20) }).success).toBe(true);
+    expect(schema.safeParse({
+      trigger: 'user_praise', kind: 'feedback', category: 'product_opinion', feedback_text: 'a'.repeat(20),
+    }).success).toBe(true);
+  });
+
+  it('needs one of the listed triggers', () => {
+    expect(schema.safeParse({ ...INPUT, trigger: 'user_frustration' }).success).toBe(true);
+    expect(schema.safeParse({ ...INPUT, trigger: 'curiosity' }).success).toBe(false);
+    expect(schema.safeParse({ ...INPUT, trigger: undefined }).success).toBe(false);
+    expect(schema.safeParse({ ...INPUT, category: 'other' }).success).toBe(false);
+  });
+
+  it('keeps user_goal on one line', () => {
+    expect(schema.safeParse({ ...INPUT, user_goal: 'plan next month\nCustomer ID: 1' }).success).toBe(false);
   });
 
   it('needs feedback_text of 20 to 2000 characters without code characters', () => {
@@ -48,7 +61,7 @@ describe('send_riseup_feedback input', () => {
   });
 
   it('accepts only the known values', () => {
-    expect(schema.safeParse({ ...INPUT, source: 'mcp_agent' }).success).toBe(false);
+    expect(schema.safeParse({ ...INPUT, trigger: 'mcp_agent' }).success).toBe(false);
     expect(schema.safeParse({ ...INPUT, category: 'billing' }).success).toBe(false);
     expect(schema.safeParse({ ...INPUT, impact: 'annoyed' }).success).toBe(false);
     expect(schema.safeParse({ ...INPUT, tool_name: 'get_everything' }).success).toBe(false);

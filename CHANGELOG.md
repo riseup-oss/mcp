@@ -12,10 +12,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - New tool `send_riseup_feedback` (works with any valid token). It sends feedback or a bug
   report about these tools to RiseUp's product team: something you wanted that
   the tools can't do, a tool that failed or returned confusing data, a
-  misleading tool description, or your opinion of the connector. The agent may
-  send a report on its own when a tool blocks or confuses it (`source: "agent"`);
-  a report from you (`source: "user"`) is shown to you and sent only after you
-  confirm. It returns `status`: `received`, `rate_limited` (up to 5 reports per
+  misleading tool description, or your opinion of the connector. Your AI app's own
+  approval of the tool governs each send (you may choose to always allow it),
+  and the agent must tell you after every report it sends. A report is sent
+  only for a listed `trigger`: a tool error, wrong-looking data, a missing
+  capability, a misleading description, or your frustration, praise or
+  request. A report may include the financial details that show a problem
+  (amounts, dates, merchants) and must not include personal identifiers such as
+  names, phone, ID, account or card numbers. The report is saved with your RiseUp customer
+  ID and read by the product team. It returns `status`: `received`, `rate_limited` (up to 5 reports per
   customer per day) or `rejected`. If the API's general per-token request limit
   is hit instead, the answer is `rejected` and says how long to wait. It's not a
   support ticket and nobody replies.
