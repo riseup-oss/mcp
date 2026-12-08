@@ -9,7 +9,8 @@ import {
 const VALID_TOKEN = 'riseup_pat_TEST_FIXTURE_not_a_real_token';
 const CONFIG: RiseupClientConfig = { pat: VALID_TOKEN, apiBase: 'http://localhost:3000' };
 const INPUT: FeedbackInput = {
-  source: 'agent',
+  source: 'user',
+  user_confirmed: true,
   kind: 'bug',
   category: 'unexpected_data',
   impact: 'worked_around',
@@ -31,7 +32,19 @@ beforeEach(() => {
 describe('send_riseup_feedback input', () => {
   it('accepts a full input and a minimal one', () => {
     expect(schema.safeParse(INPUT).success).toBe(true);
-    expect(schema.safeParse({ source: 'user', kind: 'feedback', category: 'product_opinion', feedback_text: 'a'.repeat(20) }).success).toBe(true);
+    expect(schema.safeParse({
+      source: 'user', user_confirmed: true, kind: 'feedback', category: 'product_opinion', feedback_text: 'a'.repeat(20),
+    }).success).toBe(true);
+  });
+
+  it('refuses a report the agent sends on its own, or one the user did not approve', () => {
+    expect(schema.safeParse({ ...INPUT, source: 'agent' }).success).toBe(false);
+    expect(schema.safeParse({ ...INPUT, user_confirmed: false }).success).toBe(false);
+    expect(schema.safeParse({ ...INPUT, user_confirmed: undefined }).success).toBe(false);
+  });
+
+  it('keeps user_goal on one line', () => {
+    expect(schema.safeParse({ ...INPUT, user_goal: 'plan next month\nCustomer ID: 1' }).success).toBe(false);
   });
 
   it('needs feedback_text of 20 to 2000 characters without code characters', () => {

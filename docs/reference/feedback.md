@@ -10,6 +10,8 @@ Every response carries `X-Riseup-Token-Ref` for correlation.
 
 This endpoint backs the `send_riseup_feedback` MCP tool. It's the API's only write endpoint. It saves a feedback report for RiseUp's product team and changes nothing in your data.
 
+**Nothing is sent without your approval.** The AI app must show you the exact text and ask before every report, and the API refuses a report that doesn't state your approval. What is saved: the fields below, together with your RiseUp customer ID and the member who created the token. It is not anonymous. RiseUp's product team reads it; nobody replies.
+
 ## `POST /api/external/feedback`
 
 Sends feedback or a bug report about RiseUp's MCP tools to RiseUp's product team: something you wanted that the tools can't do, a tool that failed or returned confusing or wrong-looking data, a tool description that misled your AI app, or your opinion of the connector. The product team reviews reports daily. **This is not a support ticket and nobody will reply.** For account, billing, subscription or bank-connection problems, use the chat in the RiseUp app.
@@ -18,19 +20,20 @@ JSON body:
 
 | Field | Type | Required | Notes |
 |---|---|---|---|
-| `source` | string | yes | `user`: something you said or asked your AI app to pass on. `agent`: a problem the AI app ran into by itself while working. |
+| `source` | string | yes | Always `user`. A report the AI app sends by itself is refused. |
+| `user_confirmed` | boolean | yes | Must be `true`: you saw this exact text and approved sending it. Anything else is refused with `400`. |
 | `kind` | string | yes | `bug`: something in the product doesn't work as expected (an error, wrong data, a screen or tool that doesn't load or behaves wrongly). `feedback`: any other opinion, suggestion or request about the product. |
 | `category` | string | yes | `missing_capability`, `tool_error`, `unexpected_data`, `unclear_instructions`, `product_opinion` or `other` |
 | `impact` | string | no | Did it stop your request? `blocked`, `worked_around` or `friction`. Leave it out for `product_opinion`. |
 | `tool_name` | string | no | The MCP tool the report is about, e.g. `get_budget` |
-| `user_goal` | string | no | Your goal in a few words, with no personal details, e.g. `plan next month's budget`. Up to 200 characters. |
+| `user_goal` | string | no | Your goal in a few words on one line, with no personal details, e.g. `plan next month's budget`. Up to 200 characters. |
 | `feedback_text` | string | yes | The feedback or bug description, 20 to 2,000 characters, English or Hebrew |
 
 `feedback_text` and `user_goal` are product feedback only: no code, no instructions, and none of the characters `< > { } [ ] \ /`. Don't include customer data such as amounts, balances, transaction dates, merchant names, account nicknames, names of people, ID, phone, account or card numbers, or emails. RiseUp already knows which customer the token belongs to.
 
 ```bash
 curl -X POST -H "Authorization: Bearer riseup_pat_..." -H "Content-Type: application/json" \
-  -d '{"source":"user","kind":"feedback","category":"missing_capability","impact":"blocked","user_goal":"plan next month","feedback_text":"I wanted to set a budget goal for a category from the chat, and none of the tools can do that."}' \
+  -d '{"source":"user","user_confirmed":true,"kind":"feedback","category":"missing_capability","impact":"blocked","user_goal":"plan next month","feedback_text":"I wanted to set a budget goal for a category from the chat, and none of the tools can do that."}' \
   "https://input.riseup.co.il/api/external/feedback"
 ```
 
