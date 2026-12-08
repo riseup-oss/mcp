@@ -1,8 +1,14 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { fetchBudget } from '../src/tools/budget.js';
-import { loadConfigFromEnv, riseupGet, type RiseupClientConfig } from '../src/client.js';
+import {
+  loadConfigFromEnv,
+  parseCliArgs,
+  riseupGet,
+  type RiseupClientConfig,
+} from '../src/client.js';
 
 const VALID_TOKEN = 'riseup_pat_abcdef1234567890';
+const CLI_TOKEN = 'riseup_pat_TEST_FIXTURE_cli_token';
 const CONFIG: RiseupClientConfig = {
   pat: VALID_TOKEN,
   apiBase: 'http://localhost:3000',
@@ -117,6 +123,38 @@ describe('loadConfigFromEnv', () => {
     loadConfigFromEnv();
     loadConfigFromEnv();
     expect(stderrSpy).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('parseCliArgs', () => {
+  it('returns undefined pat when no arguments are passed', () => {
+    expect(parseCliArgs([])).toEqual({ pat: undefined });
+  });
+
+  it('parses --pat <token>', () => {
+    expect(parseCliArgs(['--pat', CLI_TOKEN])).toEqual({ pat: CLI_TOKEN });
+  });
+
+  it('parses --pat=<token>', () => {
+    expect(parseCliArgs([`--pat=${CLI_TOKEN}`])).toEqual({ pat: CLI_TOKEN });
+  });
+
+  it('preserves empty value for --pat= so validation rejects it cleanly', () => {
+    expect(parseCliArgs(['--pat='])).toEqual({ pat: '' });
+  });
+
+  it('throws when --pat is provided without a value', () => {
+    expect(() => parseCliArgs(['--pat'])).toThrow(/--pat/);
+  });
+
+  it('rejects unexpected positional arguments without echoing the value', () => {
+    expect(() => parseCliArgs([CLI_TOKEN])).toThrow(/Unexpected positional argument/);
+    expect(() => parseCliArgs([CLI_TOKEN])).not.toThrow(CLI_TOKEN);
+  });
+
+  it('rejects unknown options without echoing the option name', () => {
+    expect(() => parseCliArgs([`--${CLI_TOKEN}`])).toThrow(/Unknown option/);
+    expect(() => parseCliArgs([`--${CLI_TOKEN}`])).not.toThrow(CLI_TOKEN);
   });
 });
 
