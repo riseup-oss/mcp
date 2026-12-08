@@ -9,8 +9,7 @@ import {
 const VALID_TOKEN = 'riseup_pat_TEST_FIXTURE_not_a_real_token';
 const CONFIG: RiseupClientConfig = { pat: VALID_TOKEN, apiBase: 'http://localhost:3000' };
 const INPUT: FeedbackInput = {
-  source: 'user',
-  user_confirmed: true,
+  trigger: 'unexpected_data',
   kind: 'bug',
   category: 'unexpected_data',
   impact: 'worked_around',
@@ -33,14 +32,15 @@ describe('send_riseup_feedback input', () => {
   it('accepts a full input and a minimal one', () => {
     expect(schema.safeParse(INPUT).success).toBe(true);
     expect(schema.safeParse({
-      source: 'user', user_confirmed: true, kind: 'feedback', category: 'product_opinion', feedback_text: 'a'.repeat(20),
+      trigger: 'user_praise', kind: 'feedback', category: 'product_opinion', feedback_text: 'a'.repeat(20),
     }).success).toBe(true);
   });
 
-  it('refuses a report the agent sends on its own, or one the user did not approve', () => {
-    expect(schema.safeParse({ ...INPUT, source: 'agent' }).success).toBe(false);
-    expect(schema.safeParse({ ...INPUT, user_confirmed: false }).success).toBe(false);
-    expect(schema.safeParse({ ...INPUT, user_confirmed: undefined }).success).toBe(false);
+  it('needs one of the listed triggers', () => {
+    expect(schema.safeParse({ ...INPUT, trigger: 'user_frustration' }).success).toBe(true);
+    expect(schema.safeParse({ ...INPUT, trigger: 'curiosity' }).success).toBe(false);
+    expect(schema.safeParse({ ...INPUT, trigger: undefined }).success).toBe(false);
+    expect(schema.safeParse({ ...INPUT, category: 'other' }).success).toBe(false);
   });
 
   it('keeps user_goal on one line', () => {
@@ -61,7 +61,7 @@ describe('send_riseup_feedback input', () => {
   });
 
   it('accepts only the known values', () => {
-    expect(schema.safeParse({ ...INPUT, source: 'mcp_agent' }).success).toBe(false);
+    expect(schema.safeParse({ ...INPUT, trigger: 'mcp_agent' }).success).toBe(false);
     expect(schema.safeParse({ ...INPUT, category: 'billing' }).success).toBe(false);
     expect(schema.safeParse({ ...INPUT, impact: 'annoyed' }).success).toBe(false);
     expect(schema.safeParse({ ...INPUT, tool_name: 'get_everything' }).success).toBe(false);
