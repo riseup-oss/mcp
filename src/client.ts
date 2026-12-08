@@ -1,3 +1,5 @@
+import { parseArgs } from 'node:util';
+
 const DEFAULT_API_BASE = 'https://input.riseup.co.il';
 const TOKENS_URL = 'https://input.riseup.co.il/developer/tokens';
 const PAT_PREFIX = 'riseup_pat_';
@@ -10,16 +12,45 @@ const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '::1']);
 // per process, not on every call.
 const _warnedHosts = new Set<string>();
 
+export type CliArgs = {
+  pat?: string;
+};
+
 export type RiseupClientConfig = {
   pat: string;
   apiBase: string;
 };
 
+export function parseCliArgs(argv: readonly string[]): CliArgs {
+  try {
+    const { values } = parseArgs({
+      args: [...argv],
+      options: {
+        pat: { type: 'string' },
+      },
+    });
+    return { pat: values.pat };
+  } catch (error) {
+    const code = (error as { code?: string }).code;
+    // Never echo raw CLI tokens in parse errors — a user may have passed their
+    // PAT as a bare positional arg or mistyped flag.
+    if (code === 'ERR_PARSE_ARGS_UNEXPECTED_POSITIONAL') {
+      throw new Error(
+        'Unexpected positional argument. Pass your token with --pat <token> or the RISEUP_PAT environment variable.',
+      );
+    }
+    if (code === 'ERR_PARSE_ARGS_UNKNOWN_OPTION') {
+      throw new Error('Unknown option. Supported option: --pat <token>.');
+    }
+    throw error;
+  }
+}
+
 export function loadConfigFromEnv(): RiseupClientConfig {
   const pat = process.env.RISEUP_PAT;
   if (pat === undefined) {
     throw new Error(
-      `RISEUP_PAT environment variable is not set. Add it to your MCP client config (e.g. claude_desktop_config.json under mcpServers.<name>.env.RISEUP_PAT). Create a token at ${TOKENS_URL}`,
+      `RISEUP_PAT environment variable is not set. Add it to your MCP client config (e.g. claude_desktop_config.json under mcpServers.<name>.env.RISEUP_PAT) or pass --pat <token> as a CLI argument. Create a token at ${TOKENS_URL}`,
     );
   }
   if (pat === '') {
