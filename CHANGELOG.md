@@ -5,6 +5,30 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- `get_transactions` returns `fetchedAt` on each transaction: when RiseUp
+  fetched it from the bank / card company, as an ISO datetime in Israel time
+  (e.g. `2026-06-15T11:30:12.345+03:00`).
+- `get_transactions` accepts `fetchedAtFrom` and `fetchedAtTo` (Israel time,
+  `YYYY-MM-DD HH:mm:ss.SSS`), which keep only transactions with
+  `fetchedAt >= fetchedAtFrom` / `fetchedAt <= fetchedAtTo`. Either one
+  is enough on its own — without `cashflowMonth` or `transactionDate` it
+  covers all months. See the
+  [transactions reference](./docs/reference/transactions.md).
+
+### Changed
+
+- `transactionDate` and `billingDate` in `get_transactions` responses are
+  still ISO datetime strings, but now in Israel time (Asia/Jerusalem) with
+  its UTC offset (e.g. `2026-06-15T03:00:00.000+03:00`) instead of UTC
+  (`2026-06-15T00:00:00.000Z`). They denote the same instant as before; the
+  date part is now the transaction / billing day in Israel.
+- The `transactionDate` *filter parameter* is an Israel day: it matches
+  transactions whose `transactionDate` falls on that day in Israel time.
+
 ## [0.11.0] - 2026-12-07
 
 ### Added
