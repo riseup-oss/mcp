@@ -12,16 +12,18 @@ This endpoint backs the `get_transactions` MCP tool.
 
 ## `GET /api/external/transactions`
 
-Returns individual cashflow transactions, filtered by query parameters. Filters combine with AND. `cashflowMonth` is optional only when you send `transactionDate` instead. With neither, you get an error (`400`), not data — unfiltered queries are rejected to avoid unbounded results.
+Returns individual cashflow transactions, filtered by query parameters. Filters combine with AND. At least one of `cashflowMonth`, `transactionDate`, `fetchedAtFrom` or `fetchedAtTo` is required. With none of them, you get an error (`400`), not data — unfiltered queries are rejected to avoid unbounded results.
 
-Each call covers at most one cashflow month (or one exact date). For a longer period, call once per month.
+Each call covers at most one cashflow month (or one exact date). For a longer period, call once per month. The exception is a call with `fetchedAtFrom` and/or `fetchedAtTo` and neither `cashflowMonth` nor `transactionDate`: it covers all months, so one call answers "what is new since X".
 
 | Parameter | Type | Required | Notes |
 |---|---|---|---|
-| `cashflowMonth` | string | one of these two | The cashflow month, `YYYY-MM` (e.g. `2026-06`). Doesn't accept `current` / `previous`. |
-| `transactionDate` | string | one of these two | An exact transaction date, `YYYY-MM-DD` (e.g. `2026-06-15`). |
+| `cashflowMonth` | string | one of these four | The cashflow month, `YYYY-MM` (e.g. `2026-06`). Doesn't accept `current` / `previous`. |
+| `transactionDate` | string | one of these four | An exact transaction day, `YYYY-MM-DD` (e.g. `2026-06-15`), in **Israel time** (Asia/Jerusalem). Matches transactions whose `transactionDate` falls on this day. |
 | `businessName` | string | no | Case-insensitive substring of the merchant name. Max 100 chars, no HTML/code characters (`<>{}[]\/"'`). |
 | `maxTransactions` | integer | no | Return only the latest N matching transactions by `transactionDate`. Any positive integer; the default is `10000`. Applied after the other filters. |
+| `fetchedAtFrom` | string | one of these four | Return only transactions whose `fetchedAt` is at or after this time (`fetchedAt >= fetchedAtFrom`). **Israel time** (Asia/Jerusalem), `YYYY-MM-DD HH:mm:ss.SSS` (e.g. `2026-06-15 08:30:00.000`), without a UTC offset. Enough on its own; when `cashflowMonth` or `transactionDate` is also sent, the transactions are narrowed by it first. |
+| `fetchedAtTo` | string | one of these four | Return only transactions whose `fetchedAt` is at or before this time (`fetchedAt <= fetchedAtTo`). **Israel time** (Asia/Jerusalem), `YYYY-MM-DD HH:mm:ss.SSS` (e.g. `2026-06-15 23:59:59.999`). Enough on its own, like `fetchedAtFrom`. |
 
 ```bash
 curl -H "Authorization: Bearer riseup_pat_..." \
@@ -32,6 +34,13 @@ curl -H "Authorization: Bearer riseup_pat_..." \
 # The 5 most recent restaurant transactions in June
 curl -H "Authorization: Bearer riseup_pat_..." \
   "https://input.riseup.co.il/api/external/transactions?cashflowMonth=2026-06&businessName=restaurant&maxTransactions=5"
+```
+
+```bash
+# Everything RiseUp fetched since 15 June 2026, 08:30 Israel time — across all months
+curl -G -H "Authorization: Bearer riseup_pat_..." \
+  "https://input.riseup.co.il/api/external/transactions" \
+  --data-urlencode "fetchedAtFrom=2026-06-15 08:30:00.000"
 ```
 
 ### Ordering
@@ -51,13 +60,14 @@ Bank-side credit-card bill payments (the monthly charge of a card to your bank a
 }
 ```
 
-Each entry in `transactions` has the fields below. Fields that aren't populated for a given transaction may be absent.
+Each entry in `transactions` has the fields below. All dates and times, in the filters and in the response, are in **Israel time** (Asia/Jerusalem); `cashflowDate` / `cashflowMonth` is a cashflow month, not a point in time. Fields that aren't populated for a given transaction may be absent.
 
 | Key | Type | Notes |
 |---|---|---|
 | `transactionId` | string | Stable transaction ID |
-| `transactionDate` | string (ISO 8601) | When the transaction occurred. Always UTC midnight — the date part is the transaction day. |
-| `billingDate` | string (ISO 8601) | When it was billed (differs from `transactionDate` for credit cards). May be absent. |
+| `transactionDate` | string (ISO 8601) | When the transaction occurred, in **Israel time** (Asia/Jerusalem) with its UTC offset (e.g. `2026-06-15T03:00:00.000+03:00`). The date part is the transaction day in Israel; banks report only the day, so ignore the time part. |
+| `billingDate` | string (ISO 8601) | When it was billed (differs from `transactionDate` for credit cards), in **Israel time** (Asia/Jerusalem) with its UTC offset; use the date part. May be absent. |
+| `fetchedAt` | string (ISO 8601) | When RiseUp fetched this transaction from the bank / card company, in **Israel time** (Asia/Jerusalem) with its UTC offset (e.g. `2026-06-15T11:30:12.345+03:00`). This is what `fetchedAtFrom` / `fetchedAtTo` filter on. May be absent; such a transaction never matches a `fetchedAt` filter. |
 | `cashflowDate` | string | The cashflow month this transaction is allocated to (`YYYY-MM`) |
 | `businessName` | string | Merchant name |
 | `isIncome` | boolean | `true` = income, `false` = expense |
@@ -108,5 +118,5 @@ Sanitization reduces the risk but can't remove it — plain words can still carr
 
 See [the errors page](../errors.md) for the full catalog. The endpoint-specific ones:
 
-- **`400`** if neither `cashflowMonth` nor `transactionDate` is given, if either is in the wrong format, if `businessName` is too long or contains code characters, or if `maxTransactions` isn't a positive integer.
+- **`400`** if none of `cashflowMonth`, `transactionDate`, `fetchedAtFrom` and `fetchedAtTo` is given, if any of them is in the wrong format, if `businessName` is too long or contains code characters, or if `maxTransactions` isn't a positive integer.
 - **`401`** / **`403`** / **`429`** as documented in the auth and rate-limit pages.
