@@ -25,6 +25,21 @@ export type FeedbackInput = {
   feedback_text: string,
 };
 
+// The AI app's vendor, sent as the report's platform: matched in the app's name from the MCP handshake (clientInfo,
+// e.g. claude-ai, claude-code, openai-mcp, cursor-vscode). Any other app is its own name, kept to plain characters.
+const PLATFORM_VENDORS: ReadonlyArray<readonly [RegExp, string]> = [
+  [/claude|anthropic/, 'claude'],
+  [/openai|chatgpt|codex/, 'openai'],
+  [/cursor/, 'cursor'],
+  [/gemini/, 'gemini'],
+  [/myco/, 'myco'],
+];
+
+export function platformOf(clientName: string | undefined): string | undefined {
+  const name = clientName?.toLowerCase().replace(/[^a-z0-9._-]+/g, '-').slice(0, 50).replace(/^-+|-+$/g, '');
+  return name ? PLATFORM_VENDORS.find(([pattern]) => pattern.test(name))?.[1] ?? name : undefined;
+}
+
 export type FeedbackStatus = 'received' | 'rate_limited' | 'rejected' | 'unconfirmed';
 export type FeedbackResult = { status: FeedbackStatus, message: string };
 
@@ -96,9 +111,9 @@ export const feedbackInputSchema = {
 // Any other 4xx means RiseUp refused it and it wasn't saved: `rejected`, with the reason (for the API's
 // general request limit, with how long to wait).
 // A 5xx, a network error or an unreadable success may come after the report was saved: `unconfirmed`, never resent.
-export async function sendFeedback(input: FeedbackInput, config: RiseupClientConfig): Promise<FeedbackResult> {
+export async function sendFeedback(input: FeedbackInput, config: RiseupClientConfig, platform?: string): Promise<FeedbackResult> {
   try {
-    await riseupPost(config, '/api/external/feedback', input);
+    await riseupPost(config, '/api/external/feedback', { ...input, platform });
     return { status: 'received', message: RECEIVED_MESSAGE };
   } catch (e) {
     const apiStatus = e instanceof RiseupApiError ? e.status : undefined;
@@ -146,7 +161,7 @@ export function registerFeedbackTool(server: McpServer): void {
     'send_riseup_feedback',
     { description: FEEDBACK_DESCRIPTION, inputSchema: feedbackInputSchema },
     async (input) => {
-      const result = await sendFeedback(input, loadConfigFromEnv());
+      const result = await sendFeedback(input, loadConfigFromEnv(), platformOf(server.server.getClientVersion()?.name));
       const failed = result.status === 'rejected' || result.status === 'unconfirmed';
       return failed ? { ...jsonToolResult(result), isError: true } : jsonToolResult(result);
     },

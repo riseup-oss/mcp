@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `send_riseup_feedback` sends the AI app the report came from as `platform`
+  (`claude`, `openai`, `cursor`, `gemini`, `myco`, or the app's own name), taken from
+  the app's name in the MCP handshake, not from the AI.
+
 - `get_transactions` returns `fetchedAt` on each transaction: when RiseUp
   fetched it from the bank / card company, as an ISO datetime in Israel time
   (e.g. `2026-06-15T11:30:12.345+03:00`).

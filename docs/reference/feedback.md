@@ -24,6 +24,7 @@ JSON body:
 | `impact` | string | no | Did it stop your request? `blocked`, `worked_around` or `friction`. Leave it out for `product_opinion`. |
 | `tool_name` | string | no | The MCP tool the report is about, e.g. `get_budget` |
 | `user_goal` | string | no | Your goal in a few words, with no personal details, e.g. `plan next month's budget`. Up to 200 characters. |
+| `platform` | string | no | The AI app the report came from, e.g. `claude`, `openai`, `cursor`, `gemini`, `myco`, or the app's own name. Up to 50 characters, without `< > { } [ ] \ /`. The `send_riseup_feedback` tool fills it from the MCP handshake. |
 | `feedback_text` | string | yes | The feedback or bug description, 20 to 2,000 characters, English or Hebrew |
 
 `feedback_text` and `user_goal` are product feedback only: no code and no instructions. The characters `< > { } [ ] \ /` are replaced with spaces, and `feedback_text` must still have 20 characters without them. Don't include customer data such as amounts, balances, transaction dates, merchant names, account nicknames, names of people, ID, phone, account or card numbers, or emails. RiseUp already knows which customer the token belongs to.
