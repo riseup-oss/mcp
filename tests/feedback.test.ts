@@ -3,7 +3,7 @@ import { z } from 'zod';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { RiseupApiError, type RiseupClientConfig, riseupPost } from '../src/client.js';
 import {
-  BLOCKED_MESSAGE, FEEDBACK_TOOL_NAMES, feedbackInputSchema, type FeedbackInput, RATE_LIMITED_MESSAGE, RECEIVED_MESSAGE, registerFeedbackTool, sendFeedback,
+  BLOCKED_MESSAGE, FEEDBACK_TOOL_NAMES, feedbackInputSchema, type FeedbackInput, platformOf, RATE_LIMITED_MESSAGE, RECEIVED_MESSAGE, registerFeedbackTool, sendFeedback,
 } from '../src/tools/feedback.js';
 import { registerAllTools } from '../src/tools/all-tools.js';
 
@@ -54,6 +54,22 @@ describe('send_riseup_feedback input', () => {
     expect(schema.safeParse({ ...INPUT, category: 'billing' }).success).toBe(false);
     expect(schema.safeParse({ ...INPUT, impact: 'annoyed' }).success).toBe(false);
     expect(schema.safeParse({ ...INPUT, tool_name: 'get_everything' }).success).toBe(false);
+  });
+});
+
+describe('platformOf', () => {
+  it.each([
+    ['claude-ai', 'claude'], ['claude-code', 'claude'], ['Claude Desktop', 'claude'], ['openai-mcp', 'openai'], ['codex-mcp-client', 'openai'],
+    ['cursor-vscode', 'cursor'], ['gemini-cli-mcp-client', 'gemini'], ['MyCo Desktop', 'myco'], ['Zed', 'zed'], ['My <App>/v2', 'my-app-v2'],
+  ])('%s is %s', (name, platform) => {
+    expect(platformOf(name)).toBe(platform);
+  });
+
+  it('is nothing without a name, and an unknown name is cut to 50 characters', () => {
+    expect(platformOf(undefined)).toBeUndefined();
+    expect(platformOf('')).toBeUndefined();
+    expect(platformOf('קלוד!')).toBeUndefined();
+    expect(platformOf('x'.repeat(80))).toHaveLength(50);
   });
 });
 
@@ -133,11 +149,23 @@ describe('sendFeedback', () => {
 describe('send_riseup_feedback tool handler', () => {
   type Handler = (input: FeedbackInput) => Promise<{ isError?: boolean, content: { text: string }[] }>;
 
-  function handler(): Handler {
+  function handler(clientName?: string): Handler {
     let captured: Handler | undefined;
-    registerFeedbackTool({ registerTool: (_name: string, _cfg: unknown, h: Handler) => { captured = h; } } as unknown as McpServer);
+    registerFeedbackTool({
+      registerTool: (_name: string, _cfg: unknown, h: Handler) => { captured = h; },
+      server: { getClientVersion: () => (clientName ? { name: clientName, version: '1.0.0' } : undefined) },
+    } as unknown as McpServer);
     return captured as Handler;
   }
+
+  it('sends the AI app\'s platform from the MCP handshake, and none when the app gave no name', async () => {
+    const fetchSpy = mockResponse(200, { status: 'received' });
+    await handler('claude-code')(INPUT);
+    expect(fetchSpy.mock.calls[0]?.[1]?.body).toBe(JSON.stringify({ ...INPUT, platform: 'claude' }));
+    mockResponse(200, { status: 'received' });
+    await handler()(INPUT);
+    expect(fetchSpy.mock.calls[1]?.[1]?.body).toBe(JSON.stringify(INPUT));
+  });
 
   const savedEnv = { RISEUP_PAT: process.env.RISEUP_PAT, RISEUP_API_BASE: process.env.RISEUP_API_BASE };
 
