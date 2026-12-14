@@ -141,18 +141,26 @@ describe('get_transactions tool handler', () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
-  it.each(['fetchedAtFrom', 'fetchedAtTo'])('accepts a %s-only call', async filter => {
+  it('accepts a fetchedAtFrom-only call', async () => {
     const fetchSpy = jest.spyOn(globalThis, 'fetch').mockResolvedValueOnce(new Response(
       '{"transactions":[]}', { status: 200 },
     ));
     process.env.RISEUP_PAT = VALID_TOKEN;
     try {
-      const result = await captureHandler()({ [filter]: '2026-06-15 08:30:00.000' });
+      const result = await captureHandler()({ fetchedAtFrom: '2026-06-15 08:30:00.000' });
       expect(result.isError).toBeUndefined();
-      expect(String(fetchSpy.mock.calls[0][0])).toContain(`/api/external/transactions?${filter}=2026-06-15+08%3A30%3A00.000`);
+      expect(String(fetchSpy.mock.calls[0][0])).toContain('/api/external/transactions?fetchedAtFrom=2026-06-15+08%3A30%3A00.000');
     } finally {
       delete process.env.RISEUP_PAT;
     }
+  });
+
+  it('rejects a fetchedAtTo-only call before hitting the network', async () => {
+    const fetchSpy = jest.spyOn(globalThis, 'fetch');
+    const result = await captureHandler()({ fetchedAtTo: '2026-06-15 08:30:00.000', businessName: 'restaurant' });
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toContain('fetchedAtTo alone is not enough');
+    expect(fetchSpy).not.toHaveBeenCalled();
   });
 
   it('rejects a no-filter call before hitting the network', async () => {

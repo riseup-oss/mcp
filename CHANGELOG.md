@@ -14,9 +14,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (e.g. `2026-06-15T11:30:12.345+03:00`).
 - `get_transactions` accepts `fetchedAtFrom` and `fetchedAtTo` (Israel time,
   `YYYY-MM-DD HH:mm:ss.SSS`), which keep only transactions with
-  `fetchedAt >= fetchedAtFrom` / `fetchedAt <= fetchedAtTo`. Either one
-  is enough on its own — without `cashflowMonth` or `transactionDate` it
-  covers all months. See the
+  `fetchedAt >= fetchedAtFrom` / `fetchedAt <= fetchedAtTo`.
+  `fetchedAtFrom` is enough on its own — without `cashflowMonth` or
+  `transactionDate` it covers all months, for a range of up to 92 days.
+  `fetchedAtTo` alone is not enough. See the
   [transactions reference](./docs/reference/transactions.md).
 
 ### Changed
