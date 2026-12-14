@@ -12,18 +12,18 @@ This endpoint backs the `get_transactions` MCP tool.
 
 ## `GET /api/external/transactions`
 
-Returns individual cashflow transactions, filtered by query parameters. Filters combine with AND. At least one of `cashflowMonth`, `transactionDate`, `fetchedAtFrom` or `fetchedAtTo` is required. With none of them, you get an error (`400`), not data — unfiltered queries are rejected to avoid unbounded results.
+Returns individual cashflow transactions, filtered by query parameters. Filters combine with AND. At least one of `cashflowMonth`, `transactionDate` or `fetchedAtFrom` is required. With none of them, you get an error (`400`), not data — unfiltered queries are rejected to avoid unbounded results. `businessName` or `fetchedAtTo` alone is not enough.
 
-Each call covers at most one cashflow month (or one exact date). For a longer period, call once per month. The exception is a call with `fetchedAtFrom` and/or `fetchedAtTo` and neither `cashflowMonth` nor `transactionDate`: it covers all months, so one call answers "what is new since X".
+Each call covers at most one cashflow month (or one exact date). For a longer period, call once per month. The exception is a call with `fetchedAtFrom` and neither `cashflowMonth` nor `transactionDate`: it covers all months, so one call answers "what is new since X". Such a call is limited to 92 days: `fetchedAtFrom` may be at most 92 days before `fetchedAtTo` (or before now, when `fetchedAtTo` is not sent or is in the future). A longer range gets a `400` — split it into calls of up to 92 days each.
 
 | Parameter | Type | Required | Notes |
 |---|---|---|---|
-| `cashflowMonth` | string | one of these four | The cashflow month, `YYYY-MM` (e.g. `2026-06`). Doesn't accept `current` / `previous`. |
-| `transactionDate` | string | one of these four | An exact transaction day, `YYYY-MM-DD` (e.g. `2026-06-15`), in **Israel time** (Asia/Jerusalem). Matches transactions whose `transactionDate` falls on this day. |
+| `cashflowMonth` | string | one of these three | The cashflow month, `YYYY-MM` (e.g. `2026-06`). Doesn't accept `current` / `previous`. |
+| `transactionDate` | string | one of these three | An exact transaction day, `YYYY-MM-DD` (e.g. `2026-06-15`), in **Israel time** (Asia/Jerusalem). Matches transactions whose `transactionDate` falls on this day. |
 | `businessName` | string | no | Case-insensitive substring of the merchant name. Max 100 chars, no HTML/code characters (`<>{}[]\/"'`). |
 | `maxTransactions` | integer | no | Return only the latest N matching transactions by `transactionDate`. Any positive integer; the default is `10000`. Applied after the other filters. |
-| `fetchedAtFrom` | string | one of these four | Return only transactions whose `fetchedAt` is at or after this time (`fetchedAt >= fetchedAtFrom`). **Israel time** (Asia/Jerusalem), `YYYY-MM-DD HH:mm:ss.SSS` (e.g. `2026-06-15 08:30:00.000`), without a UTC offset. Enough on its own; when `cashflowMonth` or `transactionDate` is also sent, the transactions are narrowed by it first. |
-| `fetchedAtTo` | string | one of these four | Return only transactions whose `fetchedAt` is at or before this time (`fetchedAt <= fetchedAtTo`). **Israel time** (Asia/Jerusalem), `YYYY-MM-DD HH:mm:ss.SSS` (e.g. `2026-06-15 23:59:59.999`). Enough on its own, like `fetchedAtFrom`. |
+| `fetchedAtFrom` | string | one of these three | Return only transactions whose `fetchedAt` is at or after this time (`fetchedAt >= fetchedAtFrom`). **Israel time** (Asia/Jerusalem), `YYYY-MM-DD HH:mm:ss.SSS` (e.g. `2026-06-15 08:30:00.000`), without a UTC offset. Enough on its own for a range of up to 92 days (see above); when `cashflowMonth` or `transactionDate` is also sent, the transactions are narrowed by it first and the 92-day limit does not apply. |
+| `fetchedAtTo` | string | no | Return only transactions whose `fetchedAt` is at or before this time (`fetchedAt <= fetchedAtTo`). **Israel time** (Asia/Jerusalem), `YYYY-MM-DD HH:mm:ss.SSS` (e.g. `2026-06-15 23:59:59.999`). Not enough on its own: send it with `fetchedAtFrom`, `cashflowMonth` or `transactionDate`. |
 
 ```bash
 curl -H "Authorization: Bearer riseup_pat_..." \
@@ -118,5 +118,5 @@ Sanitization reduces the risk but can't remove it — plain words can still carr
 
 See [the errors page](../errors.md) for the full catalog. The endpoint-specific ones:
 
-- **`400`** if none of `cashflowMonth`, `transactionDate`, `fetchedAtFrom` and `fetchedAtTo` is given, if any of them is in the wrong format, if `businessName` is too long or contains code characters, or if `maxTransactions` isn't a positive integer.
+- **`400`** if none of `cashflowMonth`, `transactionDate` and `fetchedAtFrom` is given, if any date filter is in the wrong format or is not a real date (e.g. `2026-02-30`), if `fetchedAtFrom` without `cashflowMonth` / `transactionDate` spans more than 92 days, if `businessName` is too long or contains code characters, or if `maxTransactions` isn't a positive integer.
 - **`401`** / **`403`** / **`429`** as documented in the auth and rate-limit pages.
