@@ -69,7 +69,7 @@ Response shape:
       ]
     }
   ],
-  excluded: [...],                            // transactions the customer marked as one-offs
+  excluded: [...],                            // transactions not in the scope of this budget month
   _meta: { source: "riseup-external-api", tokenRef: string }
 }
 
@@ -82,7 +82,7 @@ Envelope type semantics:
   - 'variableIncome': Variable (non-fixed) income — freelance, one-off payments, etc. It has no target.
   - 'riseupGoal': A savings goal the customer set through the RiseUp product.
 
-\`excluded\` contains transactions the customer marked as one-offs to exclude from the monthly cashflow — atypical spending they don't want counted as regular. Same shape as the transactions inside envelope actuals.
+\`excluded\` contains transactions that are not in the scope of this budget month: they were excluded from the cashflow calculation, by the customer or automatically, and do not count toward the month's income/expense totals. Same shape as the transactions inside envelope actuals.
 
 A cashflow month can start on a day other than the 1st; \`budgetDate\` names it.
 
