@@ -14,14 +14,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the app's name in the MCP handshake, not from the AI.
 
 - `get_transactions` returns `fetchedAt` on each transaction: when RiseUp
-  fetched it from the bank / card company, as an ISO datetime in Israel time
-  (e.g. `2026-06-15T11:30:12.345+03:00`).
+  loaded it from the bank / card company (not when it happened), as an ISO
+  datetime in Israel time (e.g. `2026-06-15T11:30:12.345+03:00`).
 - `get_transactions` accepts `fetchedAtFrom` and `fetchedAtTo` (Israel time,
-  `YYYY-MM-DD HH:mm:ss.SSS`), which keep only transactions with
-  `fetchedAt >= fetchedAtFrom` / `fetchedAt <= fetchedAtTo`.
-  `fetchedAtFrom` is enough on its own — without `cashflowMonth` or
-  `transactionDate` it covers all months, for a range of up to 92 days.
-  `fetchedAtTo` alone is not enough. See the
+  exactly `YYYY-MM-DD HH:mm:ss.SSS`), which keep only transactions with
+  `fetchedAt >= fetchedAtFrom` / `fetchedAt <= fetchedAtTo`. They are for
+  "what's new" (transactions loaded in the last few days), not a
+  transaction-date range. `fetchedAtFrom` is enough on its own, without
+  `cashflowMonth` or `transactionDate`; more than 92 days back is then an
+  error. `fetchedAtTo` alone is not enough. See the
   [transactions reference](./docs/reference/transactions.md).
 
 ### Changed
