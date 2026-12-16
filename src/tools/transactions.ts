@@ -43,7 +43,9 @@ export function registerTransactionsTool(server: McpServer): void {
 
 Filters combine with AND. At least one of \`cashflowMonth\`, \`transactionDate\` or \`fetchedAtFrom\` is required. With none of them, you get an error, not data — unfiltered queries are rejected server-side to avoid unbounded results. \`businessName\` or \`fetchedAtTo\` alone is not enough.
 
-Each call covers at most one cashflow month (or one exact date). For a longer period, call once per month and combine the results. The exception is a call with \`fetchedAtFrom\` and neither \`cashflowMonth\` nor \`transactionDate\`: it covers all months, so one call answers "what is new since X". Such a call is limited to 92 days: \`fetchedAtFrom\` may be at most 92 days before \`fetchedAtTo\` (or before now, when \`fetchedAtTo\` is not sent or is in the future). A longer range fails with an error — split it into calls of up to 92 days each.
+A call with \`cashflowMonth\` or \`transactionDate\` covers one cashflow month or one exact date. For a longer period, call once per month and combine the results. A call with only \`fetchedAtFrom\` is not limited to one month: newly loaded transactions can belong to different months.
+
+\`fetchedAt\` is when RiseUp loaded the transaction from the bank / card company, not when the transaction happened. Never use \`fetchedAtFrom\` / \`fetchedAtTo\` as a date range (e.g. a quarter, a month, a merchant's history) — use \`transactionDate\` or \`cashflowMonth\` (one call per month) for that. \`fetchedAtFrom\` is only for "what's new": transactions loaded in the last few days (e.g. since the user's last check). Without \`cashflowMonth\` / \`transactionDate\`, \`fetchedAtFrom\` may be at most 92 days before \`fetchedAtTo\` (or before now, when \`fetchedAtTo\` is not sent or is in the future). That is a hard cap that returns an error, not a range to aim for.
 
 Input parameters:
   - cashflowMonth (string, optional only when transactionDate or fetchedAtFrom is sent): The cashflow month in "YYYY-MM" format (e.g. "2026-06").
@@ -57,14 +59,16 @@ Input parameters:
                                      Max 100 chars, no HTML/code chars (<>{}[]\\/"').
   - maxTransactions (integer, optional): Return only the latest N matching transactions by transactionDate.
                                          Any positive integer; the default is 10000. Applied after the other filters.
-  - fetchedAtFrom (string, optional): Return only transactions whose fetchedAt is at or after this time (fetchedAt >= fetchedAtFrom).
-                                      Israel time (Asia/Jerusalem) in "YYYY-MM-DD HH:mm:ss.SSS" format (e.g. "2026-06-15 08:30:00.000"),
-                                      without a UTC offset. Enough on its own, without cashflowMonth / transactionDate,
-                                      for a range of up to 92 days (see above); when one of those is also sent,
-                                      the transactions are narrowed by it first and the 92-day limit does not apply.
-  - fetchedAtTo (string, optional): Return only transactions whose fetchedAt is at or before this time (fetchedAt <= fetchedAtTo).
-                                    Israel time (Asia/Jerusalem) in "YYYY-MM-DD HH:mm:ss.SSS" format (e.g. "2026-06-15 23:59:59.999").
-                                    Not enough on its own: send it with fetchedAtFrom, cashflowMonth or transactionDate.
+  - fetchedAtFrom (string, optional): Only for "what's new": return only transactions RiseUp loaded at or after this time
+                                      (fetchedAt >= fetchedAtFrom), typically in the last few days. Not a transaction-date range.
+                                      Exactly "YYYY-MM-DD HH:mm:ss.SSS" in Israel time (Asia/Jerusalem), no UTC offset,
+                                      e.g. "2026-12-15 08:30:00.000". Rejected: a date alone ("2026-12-15"), a month ("2026-12"),
+                                      ISO with T/Z ("2026-12-01T00:00:00Z"), epoch numbers.
+                                      Enough on its own, without cashflowMonth / transactionDate, up to the 92-day hard cap (see above);
+                                      when one of those is also sent, the transactions are narrowed by it first and the cap does not apply.
+  - fetchedAtTo (string, optional): Return only transactions RiseUp loaded at or before this time (fetchedAt <= fetchedAtTo).
+                                    Same format and rejected forms as fetchedAtFrom, e.g. "2026-12-15 23:59:59.999".
+                                    Not a transaction-date range. Not enough on its own: send it with fetchedAtFrom, cashflowMonth or transactionDate.
 
 Transactions are returned latest first by \`transactionDate\` (transactions without a date last).
 
@@ -75,7 +79,7 @@ Response shape:
       transactionId: string,
       transactionDate: ISO datetime,         // when the transaction occurred, in Israel time (Asia/Jerusalem) with its UTC offset, e.g. "2026-06-15T03:00:00.000+03:00". The date part is the transaction day in Israel; banks report only the day, so ignore the time part
       billingDate: ISO datetime,             // when it was billed (differs from transactionDate for credit cards), in Israel time (Asia/Jerusalem) with its UTC offset; use the date part. Absent on some transactions
-      fetchedAt: ISO datetime,               // when RiseUp fetched this transaction from the bank / card company, in Israel time (Asia/Jerusalem) with its UTC offset, e.g. "2026-06-15T11:30:12.345+03:00". This is what fetchedAtFrom / fetchedAtTo filter on. Absent on some transactions; those never match a fetchedAt filter.
+      fetchedAt: ISO datetime,               // when RiseUp loaded this transaction from the bank / card company — not when the transaction happened (that is transactionDate). In Israel time (Asia/Jerusalem) with its UTC offset, e.g. "2026-06-15T11:30:12.345+03:00". This is what fetchedAtFrom / fetchedAtTo filter on. Absent on some transactions; those never match a fetchedAt filter.
       cashflowDate: "YYYY-MM",               // the cashflow month this transaction is allocated to
       businessName: string,                  // merchant name
       isIncome: boolean,                     // true = income, false = expense
@@ -124,10 +128,10 @@ All money values are in Israeli shekels (ILS) and stored as positive numbers —
           'Return only the latest N matching transactions by transactionDate. Any positive integer; the default is 10000.',
         ),
         fetchedAtFrom: FETCHED_AT.optional().describe(
-          'Return only transactions RiseUp fetched at or after this time (fetchedAt >= fetchedAtFrom). Israel time (Asia/Jerusalem) in "YYYY-MM-DD HH:mm:ss.SSS" format, e.g. "2026-06-15 08:30:00.000". Enough on its own, without cashflowMonth / transactionDate, but then it may be at most 92 days before fetchedAtTo (or before now).',
+          'Only for "what\'s new": return only transactions RiseUp loaded from the bank / card company at or after this time (fetchedAt >= fetchedAtFrom), typically in the last few days. Not a transaction-date range — use transactionDate or cashflowMonth for that. Exactly "YYYY-MM-DD HH:mm:ss.SSS" in Israel time (Asia/Jerusalem), no UTC offset, e.g. "2026-12-15 08:30:00.000". Rejected: a date alone ("2026-12-15"), a month ("2026-12"), ISO with T/Z ("2026-12-01T00:00:00Z"), epoch numbers. Enough on its own, without cashflowMonth / transactionDate, but then more than 92 days before fetchedAtTo (or before now) returns an error.',
         ),
         fetchedAtTo: FETCHED_AT.optional().describe(
-          'Return only transactions RiseUp fetched at or before this time (fetchedAt <= fetchedAtTo). Israel time (Asia/Jerusalem) in "YYYY-MM-DD HH:mm:ss.SSS" format, e.g. "2026-06-15 23:59:59.999". Not enough on its own: send it with fetchedAtFrom, cashflowMonth or transactionDate.',
+          'Return only transactions RiseUp loaded from the bank / card company at or before this time (fetchedAt <= fetchedAtTo). Not a transaction-date range. Exactly "YYYY-MM-DD HH:mm:ss.SSS" in Israel time (Asia/Jerusalem), no UTC offset, e.g. "2026-12-15 23:59:59.999". Rejected: a date alone ("2026-12-15"), a month ("2026-12"), ISO with T/Z ("2026-12-01T00:00:00Z"), epoch numbers. Not enough on its own: send it with fetchedAtFrom, cashflowMonth or transactionDate.',
         ),
       },
     },
