@@ -90,7 +90,8 @@ export async function riseupGet<T>(config: RiseupClientConfig, path: string): Pr
   return _request<T>(config, path, { method: 'GET' });
 }
 
-// The only write: send_riseup_feedback sends a feedback report. It never changes the customer's data.
+// The writes: send_riseup_feedback sends a feedback report (it never changes the customer's data), and the category
+// actions (the change_*_category tools) change categories, with a token that has the budget:read and budget:write scopes.
 export async function riseupPost<T>(config: RiseupClientConfig, path: string, body: unknown): Promise<T> {
   return _request<T>(config, path, { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' } });
 }

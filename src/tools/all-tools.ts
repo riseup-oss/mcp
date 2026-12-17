@@ -11,6 +11,8 @@ import { registerSavingsInvestmentsTools } from './savings-investments.js';
 import { registerLoansTool } from './loans.js';
 import { registerFeedbackTool } from './feedback.js';
 import { registerRiseupContextTool } from './riseup-context.js';
+import { registerLatestVersionTool } from './version.js';
+import { registerCategoryActionTools } from './category-actions.js';
 
 // Every tool of the server. The feedback tool's tool_name list must name all of them (checked in tests/feedback.test.ts).
 export function registerAllTools(server: McpServer): void {
@@ -25,5 +27,7 @@ export function registerAllTools(server: McpServer): void {
   registerFutureBalancesTool(server);
   registerSavingsInvestmentsTools(server);
   registerLoansTool(server);
+  registerLatestVersionTool(server);
+  registerCategoryActionTools(server);
   registerFeedbackTool(server);
 }
