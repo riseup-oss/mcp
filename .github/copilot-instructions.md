@@ -9,7 +9,9 @@ Key facts that shape what feedback matters:
 - **Internet-distributed package.** Anyone with the published npm package runs this code. A compromise here ships directly to customers.
 - **Customer data passes through.** Budget / transactions / balances flow through this process. Anything that logs, persists, transmits to a third party, or otherwise leaks the response body is a serious finding.
 - **PAT is a long-lived bearer secret.** Logging it, embedding it in errors, sending it to any host besides the configured `RISEUP_API_BASE`, or storing it on disk are critical issues.
-- **Read-only API.** This package never mutates RiseUp state. Anything that looks like a write call (`POST`/`PUT`/`DELETE`/`PATCH`) is wrong unless explicitly for token management. The one exception is `send_riseup_feedback` (`POST /api/external/feedback` via `riseupPost`), which sends a feedback report and changes no customer data.
+- **Read-only API, with two exceptions.** Anything that looks like a write call (`POST`/`PUT`/`DELETE`/`PATCH`) is wrong unless it is one of these, both sent with `riseupPost`:
+  - `send_riseup_feedback` (`POST /api/external/feedback`), which sends a feedback report and changes no customer data.
+  - The four `change_*_category` tools (`POST /api/external/actions/*`, in `src/tools/category-actions.ts`), the only calls that change customer data. They need a token with both the `budget:read` and `budget:write` scopes, and their descriptions must keep the rule that the AI gets the user's explicit approval before every call. A change that weakens that rule, adds another write, or sends a write anywhere else is a serious finding.
 - **Tech stack:** TypeScript, ESM (`"type": "module"`), `@modelcontextprotocol/sdk`, `zod` for input schemas, `jest` (with `--experimental-vm-modules`) for tests, Node 18+.
 - **Architecture:** stdio MCP server (`src/index.ts`) registers tools (`src/tools/*.ts`) that call a thin HTTP client (`src/client.ts`) which uses `fetch` against the RiseUp API. No DB, no caching, no telemetry.
 

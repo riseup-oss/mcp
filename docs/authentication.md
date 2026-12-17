@@ -34,6 +34,7 @@ When you create a token you choose its **scopes**:
 - **`benchmarks:read`** — read access to how your spending compares with similar customers.
 - **`savings-investments:read`** — read access to your bank savings (deposits and savings plans) and your investments (securities accounts and their holdings).
 - **`loans:read`** — read access to your loans and overdraft frameworks (not mortgages, which have their own scope).
+- **`budget:write`** — the only scope that lets a token **change** your data: it can change the category of transactions, fixed sequences, businesses and payment-app addressees, like you do in the RiseUp app. It works only together with `budget:read`: the category actions need both, and the tokens page turns `budget:read` on when you select it. Leave it unchecked for a read-only token. See the [category actions reference](./reference/category-actions.md).
 
 More scopes will be added as we expose additional endpoints. A token you create today with `budget:read` will keep working for the endpoints it covers; it doesn't need to be re-issued when new scopes become available.
 

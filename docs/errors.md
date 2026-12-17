@@ -37,12 +37,13 @@ The scope each MCP tool needs:
 
 | Scope | Tools |
 |---|---|
-| `budget:read` | `get_budget`, `get_cashflow_summary`, `get_transactions`, `get_recurring_charges` |
+| `budget:read` | `get_budget`, `get_cashflow_summary`, `get_transactions`, `get_recurring_charges`, `get_latest_version` |
 | `balances:read` | `get_current_bank_balances_data`, `get_historical_bank_balances_data` |
 | `mortgages:read` | `get_mortgages_data` |
 | `benchmarks:read` | `get_benchmarks_data` |
 | `savings-investments:read` | `get_savings_data`, `get_investments_data` |
 | `loans:read` | `get_loans_data` |
+| `budget:read` **and** `budget:write` | `change_transactions_category`, `change_sequence_category`, `change_business_names_category`, `change_payment_app_addressees_category` |
 | `balances:read` **and** `budget:read` | `get_future_bank_balances_prediction` |
 
 `get_riseup_context` and `send_riseup_feedback` need no scope: any valid token can call them.

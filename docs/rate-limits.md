@@ -62,6 +62,18 @@ if (response.status === 429) {
 
 For automation that runs unattended, log the 429 with the token reference and stop. A human will see the alert sooner than an exponential backoff would naturally pause.
 
+## Limits of specific endpoints
+
+A few endpoints have their own limit per customer, on top of the general ones:
+
+| Endpoint | Limit | `429` body |
+|---|---|---|
+| [Latest version](./reference/latest-version.md) | 10 calls per minute | `{ "error": "rate_limit_exceeded", "window": "minute", "retryAfterSeconds": 60 }` |
+| [Category actions](./reference/category-actions.md) (the four together) | 30 calls per day | `{ "updated": false, "error": "..." }` |
+| [Feedback](./reference/feedback.md) | 5 reports per day | `{ "status": "rate_limited" }` |
+
+These are counted per customer, across all the customer's tokens.
+
 ## Counters are per-token
 
 The limits are keyed on the **token**, not your customer ID. If you have two PATs (e.g. one for Claude Desktop, one for a scripted integration), each gets its own budget.

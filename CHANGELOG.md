@@ -35,6 +35,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   understand their cashflow and balance. It holds no customer data. Up to 20 calls
   per customer per day. Backed by `GET /api/external/riseup-context`; see the
   [RiseUp context reference](./docs/reference/riseup-context.md).
+- Category actions, the first tools that change the customer's data, for tokens
+  with the new `budget:write` scope together with `budget:read`: `change_transactions_category`,
+  `change_sequence_category`, `change_business_names_category` and
+  `change_payment_app_addressees_category`. Each returns
+  `{ updated, error }`. Up to 30 calls per customer per day. A change shows in `get_budget` / `get_transactions`
+  only after a later version completes. See the
+  [category actions reference](./docs/reference/category-actions.md).
+- `get_latest_version` returns the id of the customer's latest version
+  (`{ "version_id": 3455 }`, `budget:read`, up to 10 calls per customer per
+  minute). See the [latest version reference](./docs/reference/latest-version.md).
+- `get_budget` and `get_transactions` return `version_id` once in their
+  response: the customer's latest completed version when the data was read.
 
 - `send_riseup_feedback` sends the AI app the report came from as `platform`
   (`claude`, `openai`, `cursor`, `gemini`, `myco`, or the app's own name), taken from
