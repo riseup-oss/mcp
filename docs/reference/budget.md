@@ -28,9 +28,16 @@ curl -H "Authorization: Bearer riseup_pat_..." \
   https://input.riseup.co.il/api/external/budget/current
 ```
 
-### Shortcut: `GET /api/external/budget`
+## `GET /api/external/budget`
 
-For convenience, `GET /api/external/budget` (no path segment) returns the current month's budget — exactly equivalent to `GET /api/external/budget/current`. Use whichever reads more naturally in your client.
+With no path segment, returns **all** the customer's budgets as a JSON array, one item per cashflow month, from the first month RiseUp keeps for the customer (a few months before they joined). It is not a shortcut for the current month: for one month use `GET /api/external/budget/current` or a `YYYY-MM` date.
+
+The array is not ordered by month; read each item's `budgetDate`. This is the largest response of the API, so prefer the single-month endpoint, or the months-back endpoint below, when you don't need every month.
+
+```bash
+curl -H "Authorization: Bearer riseup_pat_..." \
+  https://input.riseup.co.il/api/external/budget
+```
 
 ## `GET /api/external/budget/:budgetDate/:numMonthsBack`
 
@@ -56,6 +63,7 @@ The exact JSON shape may evolve as we tighten the public surface. As of today th
 | `budgetDate` | string | The month this budget covers (`YYYY-MM`) |
 | `lastUpdatedAt` | string (ISO 8601) | When this budget last changed |
 | `envelopes` | array | One entry per budget envelope (category) — see below |
+| `version_id` | number \| null | The id of the customer's latest completed [version](./latest-version.md) when this budget was read. It appears once per response, on `GET /api/external/budget/:budgetDate` only. The two endpoints that return an array of budgets don't carry it: get it from the [latest version endpoint](./latest-version.md). A higher id than one you saw before means RiseUp ran again and the data may have changed. `null` when it isn't available |
 
 Each entry in `envelopes` has:
 

@@ -58,9 +58,12 @@ Bank-side credit-card bill payments (the monthly charge of a card to your bank a
 ```json
 {
   "transactions": [ { "...": "..." } ],
+  "version_id": 3455,
   "_meta": { "source": "riseup-external-api", "tokenRef": "9a8b7c6d5e4f3a2b" }
 }
 ```
+
+`version_id` appears once per response, not per transaction: the id of the customer's latest completed [version](./latest-version.md) when these transactions were read. A higher id than one you saw before means RiseUp ran again and the data may have changed. `null` when it isn't available.
 
 Each entry in `transactions` has the fields below. All dates and times, in the filters and in the response, are in **Israel time** (Asia/Jerusalem); `cashflowDate` / `cashflowMonth` is a cashflow month, not a point in time. Fields that aren't populated for a given transaction may be absent.
 
