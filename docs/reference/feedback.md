@@ -8,7 +8,7 @@ Authorization: Bearer riseup_pat_...
 
 Every response carries `X-Riseup-Token-Ref` for correlation.
 
-This endpoint backs the `send_riseup_feedback` MCP tool. It's the API's only write endpoint. It saves a feedback report for RiseUp's product team and changes nothing in your data.
+This endpoint backs the `send_riseup_feedback` MCP tool. It saves a feedback report for RiseUp's product team and changes nothing in your data.
 
 ## `POST /api/external/feedback`
 

@@ -106,6 +106,7 @@ Response shape:
     },
     ...
   ],
+  version_id: number | null,                 // the id of the customer's latest completed version when these transactions were read (once per response, not per transaction). A higher id than one you saw before means RiseUp ran again and the data may have changed. null when it isn't available. See get_latest_version
   _meta: { source: "riseup-external-api", tokenRef: string }
 }
 

@@ -63,4 +63,6 @@ With the matching scopes on your token, you can also ask things like "What's my 
 - [Errors](./errors.md) — what each error response means.
 - [Budget reference](./reference/budget.md) — the three budget endpoints in detail.
 - [Transactions reference](./reference/transactions.md) — the transactions endpoint behind `get_transactions`.
+- [Latest version reference](./reference/latest-version.md) — what a version is, and how to tell that your data changed.
+- [Category actions reference](./reference/category-actions.md) — changing categories with a `budget:write` token.
 - [Mortgages](./reference/mortgages.md), [current balances](./reference/current-balances.md), [historical balances](./reference/historical-balances.md) and [benchmarks](./reference/benchmarks.md) references — the endpoints behind the other tools.
