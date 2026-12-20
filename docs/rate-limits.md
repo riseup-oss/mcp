@@ -36,6 +36,15 @@ X-Riseup-Token-Ref: 9a8b7c6d5e4f3a2b
 
 The `Retry-After` value is always rounded up, so retrying exactly at that timestamp is safe — you won't be told "wait 1 second" and find out 1.4 seconds later that the limit is still active.
 
+## Per-customer daily limits of two endpoints
+
+Two endpoints have a daily limit of their own, on top of the limits above. It is counted per **customer**, across all of the customer's tokens, so a fresh token doesn't reset it. Its `429` has a different body and no `Retry-After` header — don't retry it the same day.
+
+| Endpoint | Limit | `429` body |
+|---|---|---|
+| [`GET /api/external/riseup-context`](./reference/riseup-context.md) | 20 calls per day | `{ "error": "riseup_context_daily_limit", "message": "…" }` |
+| [`POST /api/external/feedback`](./reference/feedback.md) | 5 reports per day | `{ "status": "rate_limited" }` |
+
 ## How to handle 429 in your client
 
 The minimum: **don't retry blindly.** A loop that immediately retries on 429 will compound the problem and may get your token flagged.

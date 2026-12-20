@@ -7,6 +7,7 @@ import { fetchFutureBankBalancesPrediction } from '../src/tools/future-balances.
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { fetchInvestmentsData, fetchSavingsData, registerSavingsInvestmentsTools } from '../src/tools/savings-investments.js';
 import { fetchLoansData, registerLoansTool } from '../src/tools/loans.js';
+import { fetchRiseupContext, RISEUP_CONTEXT_DAILY_LIMIT_MESSAGE } from '../src/tools/riseup-context.js';
 import { jsonToolResult } from '../src/tools/tool-result.js';
 
 const VALID_TOKEN = 'riseup_pat_TEST_FIXTURE_not_a_real_token';
@@ -24,6 +25,28 @@ function mockFetch(body: unknown = {}) {
 
 beforeEach(() => {
   jest.restoreAllMocks();
+});
+
+describe('fetchRiseupContext', () => {
+  it('calls /api/external/riseup-context and returns the parsed body', async () => {
+    const fetchSpy = mockFetch({ riseup_context: 'How the cashflow works' });
+    await expect(fetchRiseupContext(CONFIG)).resolves.toEqual({ riseup_context: 'How the cashflow works' });
+    expect(fetchSpy.mock.calls[0]?.[0]).toBe('http://localhost:3000/api/external/riseup-context');
+  });
+
+  function mock429(body: unknown) {
+    jest.spyOn(globalThis, 'fetch').mockResolvedValueOnce(new Response(JSON.stringify(body), { status: 429 }));
+  }
+
+  it('fails on its daily limit with an error that says not to retry today', async () => {
+    mock429({ error: 'riseup_context_daily_limit' });
+    await expect(fetchRiseupContext(CONFIG)).rejects.toThrow(RISEUP_CONTEXT_DAILY_LIMIT_MESSAGE);
+  });
+
+  it('passes on the general request limit as is', async () => {
+    mock429({ error: 'rate_limit_exceeded', window: 'minute', retryAfterSeconds: 12 });
+    await expect(fetchRiseupContext(CONFIG)).rejects.toThrow(/RiseUp API 429: .*rate_limit_exceeded/);
+  });
 });
 
 describe('fetchMortgagesData', () => {
