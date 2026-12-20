@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- New tool `get_riseup_context` (works with any valid token). It returns RiseUp's
+  context: RiseUp's own knowledge of how its cashflow works and how to read the
+  customer's financial data, as `{ riseup_context }`. The AI app calls it once at the
+  start of a conversation, when the user wants to know their financial state or to
+  understand their cashflow and balance. It holds no customer data. Up to 20 calls
+  per customer per day. Backed by `GET /api/external/riseup-context`; see the
+  [RiseUp context reference](./docs/reference/riseup-context.md).
+
 - `send_riseup_feedback` sends the AI app the report came from as `platform`
   (`claude`, `openai`, `cursor`, `gemini`, `myco`, or the app's own name), taken from
   the app's name in the MCP handshake, not from the AI.

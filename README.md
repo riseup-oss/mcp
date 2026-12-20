@@ -92,6 +92,7 @@ const claude = new Claude({
 
 | Tool | Scope | Description |
 |---|---|---|
+| `get_riseup_context` | any | Get RiseUp's context: RiseUp's own knowledge of how its cashflow works and how to read your financial data. The AI app calls it once at the start of a conversation, when you want to know your financial state or understand your cashflow and balance. General knowledge with none of your data; up to 20 calls per customer per day. See the [RiseUp context reference](./docs/reference/riseup-context.md). |
 | `get_budget` | `budget:read` | Get the customer's budget for a given month. Accepts `YYYY-MM`, `current`, or `previous`. Returns envelopes (categories) with planned amounts and their actual transactions. |
 | `get_transactions` | `budget:read` | Get individual cashflow transactions filtered by `cashflowMonth` (YYYY-MM), `transactionDate` (YYYY-MM-DD, Israel time), `businessName` (case-insensitive substring), or `fetchedAtFrom` / `fetchedAtTo` (when RiseUp loaded the transaction, not when it happened — for "what's new" in the last few days; Israel time, YYYY-MM-DD HH:mm:ss.SSS), latest first. Filters combine with AND; `maxTransactions` (default 10000) keeps only the latest N. Each transaction includes its category, expense type, exclusion flag, and your comments / payment-app memo. See the [transactions reference](./docs/reference/transactions.md). |
 | `get_mortgages_data` | `mortgages:read` | Get the customer's mortgage: remaining balance, interest and principal, monthly payment, parts (tracks), last month's mortgage payments in the cashflow, and potential savings with RiseUp's mortgage product. See the [mortgages reference](./docs/reference/mortgages.md). |
@@ -104,7 +105,7 @@ const claude = new Claude({
 | `get_loans_data` | `loans:read` | Get the customer's loans and overdraft frameworks (not mortgages): amount left to pay, original amount, rate and linkage, dates and, for some banks, the next payment. See the [loans reference](./docs/reference/loans.md). |
 | `send_riseup_feedback` | any | Send feedback or a bug report about these tools to RiseUp's product team — from the user (after they confirm the text) or from the agent when a tool blocks or confuses it. Not a support ticket; up to 5 reports per customer per day. See the [feedback reference](./docs/reference/feedback.md). |
 
-The balance tools need a token with the `balances:read` scope (`get_future_bank_balances_prediction` needs `budget:read` as well), `get_mortgages_data` needs `mortgages:read`, `get_benchmarks_data` needs `benchmarks:read`, `get_savings_data` and `get_investments_data` need `savings-investments:read`, `get_loans_data` needs `loans:read`; `get_budget` and `get_transactions` work with `budget:read`; `send_riseup_feedback` works with any valid token. More tools (`get_cashflow`) coming in future releases.
+The balance tools need a token with the `balances:read` scope (`get_future_bank_balances_prediction` needs `budget:read` as well), `get_mortgages_data` needs `mortgages:read`, `get_benchmarks_data` needs `benchmarks:read`, `get_savings_data` and `get_investments_data` need `savings-investments:read`, `get_loans_data` needs `loans:read`; `get_budget` and `get_transactions` work with `budget:read`; `get_riseup_context` and `send_riseup_feedback` work with any valid token. More tools (`get_cashflow`) coming in future releases.
 
 ## Documentation
 
@@ -124,6 +125,7 @@ Longer-form docs live in [`docs/`](./docs):
 - [Savings reference](./docs/reference/savings.md) — deposits and savings plans: balance, rates, dates and exit points
 - [Investments reference](./docs/reference/investments.md) — securities accounts and their holdings
 - [Loans reference](./docs/reference/loans.md) — loans and overdraft frameworks: amount left to pay, rates, dates and next payment
+- [RiseUp context reference](./docs/reference/riseup-context.md) — RiseUp's knowledge of how its cashflow works, for the AI app to read your data with
 - [Feedback reference](./docs/reference/feedback.md) — sending feedback and bug reports about these tools to RiseUp's product team
 
 ## Security

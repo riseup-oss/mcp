@@ -8,9 +8,11 @@ import { registerFutureBalancesTool } from './future-balances.js';
 import { registerSavingsInvestmentsTools } from './savings-investments.js';
 import { registerLoansTool } from './loans.js';
 import { registerFeedbackTool } from './feedback.js';
+import { registerRiseupContextTool } from './riseup-context.js';
 
 // Every tool of the server. The feedback tool's tool_name list must name all of them (checked in tests/feedback.test.ts).
 export function registerAllTools(server: McpServer): void {
+  registerRiseupContextTool(server);
   registerBudgetTool(server);
   registerTransactionsTool(server);
   registerMortgagesTool(server);
