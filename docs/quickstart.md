@@ -63,4 +63,5 @@ With the matching scopes on your token, you can also ask things like "What's my 
 - [Errors](./errors.md) — what each error response means.
 - [Budget reference](./reference/budget.md) — the three budget endpoints in detail.
 - [Transactions reference](./reference/transactions.md) — the transactions endpoint behind `get_transactions`.
+- [Recurring charges reference](./reference/recurring-charges.md) — the endpoint behind `get_recurring_charges`.
 - [Mortgages](./reference/mortgages.md), [current balances](./reference/current-balances.md), [historical balances](./reference/historical-balances.md) and [benchmarks](./reference/benchmarks.md) references — the endpoints behind the other tools.
