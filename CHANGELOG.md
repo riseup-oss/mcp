@@ -9,6 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- New tool `get_riseup_insights` (works with any valid token). Each insight is
+  returned only when the token has all the scopes that insight needs, so a token
+  with fewer scopes gets fewer insights. It returns RiseUp's insights for the customer as `{ insights }`: short
+  texts RiseUp wrote about the customer's current financial and cashflow state, with
+  suggestions how to improve it. `maxInsights` (1 to 10, default 3) sets how many.
+  A later call can return the same insights again, and a call doesn't mark an insight
+  as seen in the RiseUp app. An empty list means there are no insights now; when
+  insights exist but none can be returned at the moment the call fails with a `503`
+  instead, which the AI app reports as "unavailable", not as "none". Backed by `GET /api/external/riseup-insights`; see
+  the [RiseUp insights reference](./docs/reference/riseup-insights.md).
+
 - New tool `get_recurring_charges` (`budget:read`, so existing budget tokens work
   without re-issuing). It returns your recurring charges: the fixed expenses of
   the current cashflow month, each with its merchant, category, amount (charged
