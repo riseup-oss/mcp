@@ -30,7 +30,7 @@ Visit RiseUp's [developer tokens page](https://input.riseup.co.il/developer/toke
 
 | Scope | Shown on the page as | Enables |
 |---|---|---|
-| `budget:read` | תקציב | `get_budget`, `get_transactions`, `get_recurring_charges`, `get_future_bank_balances_prediction` (together with `balances:read`) |
+| `budget:read` | תקציב | `get_budget`, `get_cashflow_summary`, `get_transactions`, `get_recurring_charges`, `get_future_bank_balances_prediction` (together with `balances:read`) |
 | `balances:read` | יתרות בנק | `get_current_bank_balances_data`, `get_historical_bank_balances_data`, `get_future_bank_balances_prediction` (together with `budget:read`) |
 | `mortgages:read` | משכנתא | `get_mortgages_data` |
 | `benchmarks:read` | השוואה ללקוחות דומים | `get_benchmarks_data` |
@@ -94,6 +94,7 @@ const claude = new Claude({
 |---|---|---|
 | `get_riseup_context` | any | Get RiseUp's context: RiseUp's own knowledge of how its cashflow works and how to read your financial data. The AI app calls it once at the start of a conversation, when you want to know your financial state or understand your cashflow and balance. General knowledge with none of your data; up to 20 calls per customer per day. See the [RiseUp context reference](./docs/reference/riseup-context.md). |
 | `get_budget` | `budget:read` | Get the customer's budget for a given month. Accepts `YYYY-MM`, `current`, or `previous`. Returns envelopes (categories) with planned amounts and their actual transactions. |
+| `get_cashflow_summary` | `budget:read` | Get income, expenses (fixed, tracked categories, variable) and net per cashflow month for a range of up to 24 months, with totals and monthly averages of the completed months, and optionally the amount per category. See the [cashflow summary reference](./docs/reference/cashflow-summary.md). |
 | `get_transactions` | `budget:read` | Get individual cashflow transactions filtered by `cashflowMonth` (YYYY-MM), `transactionDate` (YYYY-MM-DD, Israel time), `businessName` (case-insensitive substring), or `fetchedAtFrom` / `fetchedAtTo` (when RiseUp loaded the transaction, not when it happened — for "what's new" in the last few days; Israel time, YYYY-MM-DD HH:mm:ss.SSS), latest first. Filters combine with AND; `maxTransactions` (default 10000) keeps only the latest N. Each transaction includes its category, expense type, exclusion flag, and your comments / payment-app memo. See the [transactions reference](./docs/reference/transactions.md). |
 | `get_recurring_charges` | `budget:read` | Get your recurring charges: the fixed expenses of the current cashflow month (subscriptions, insurance, rent, bills), each with its amount now, how often it is charged, how many times it was charged so far, and how its amount changed over the last 6 months, or as close to that as its period allows. For understanding your recurring charges, e.g. to examine them for possible improvements. See the [recurring charges reference](./docs/reference/recurring-charges.md). |
 | `get_mortgages_data` | `mortgages:read` | Get the customer's mortgage: remaining balance, interest and principal, monthly payment, parts (tracks), last month's mortgage payments in the cashflow, and potential savings with RiseUp's mortgage product. See the [mortgages reference](./docs/reference/mortgages.md). |
@@ -106,7 +107,7 @@ const claude = new Claude({
 | `get_loans_data` | `loans:read` | Get the customer's loans and overdraft frameworks (not mortgages): amount left to pay, original amount, rate and linkage, dates and, for some banks, the next payment. See the [loans reference](./docs/reference/loans.md). |
 | `send_riseup_feedback` | any | Send feedback or a bug report about these tools to RiseUp's product team — from the user (after they confirm the text) or from the agent when a tool blocks or confuses it. Not a support ticket; up to 5 reports per customer per day. See the [feedback reference](./docs/reference/feedback.md). |
 
-The balance tools need a token with the `balances:read` scope (`get_future_bank_balances_prediction` needs `budget:read` as well), `get_mortgages_data` needs `mortgages:read`, `get_benchmarks_data` needs `benchmarks:read`, `get_savings_data` and `get_investments_data` need `savings-investments:read`, `get_loans_data` needs `loans:read`; `get_budget`, `get_transactions` and `get_recurring_charges` work with `budget:read`; `get_riseup_context` and `send_riseup_feedback` work with any valid token. More tools (`get_cashflow`) coming in future releases.
+The balance tools need a token with the `balances:read` scope (`get_future_bank_balances_prediction` needs `budget:read` as well), `get_mortgages_data` needs `mortgages:read`, `get_benchmarks_data` needs `benchmarks:read`, `get_savings_data` and `get_investments_data` need `savings-investments:read`, `get_loans_data` needs `loans:read`; `get_budget`, `get_cashflow_summary`, `get_transactions` and `get_recurring_charges` work with `budget:read`; `get_riseup_context` and `send_riseup_feedback` work with any valid token. More tools (`get_cashflow`) coming in future releases.
 
 ## Documentation
 
@@ -117,6 +118,7 @@ Longer-form docs live in [`docs/`](./docs):
 - [Rate limits](./docs/rate-limits.md) — limits, the `429` shape, how to handle it
 - [Errors](./docs/errors.md) — the full error catalog
 - [Budget reference](./docs/reference/budget.md) — the three budget endpoints in detail
+- [Cashflow summary reference](./docs/reference/cashflow-summary.md) — income, expenses and net per month over up to 24 months
 - [Transactions reference](./docs/reference/transactions.md) — filters, ordering, response fields, free-text sanitization
 - [Recurring charges reference](./docs/reference/recurring-charges.md) — the fixed expenses of the current month with their recent price change
 - [Mortgages reference](./docs/reference/mortgages.md) — mortgage details, cashflow payments, savings potential
