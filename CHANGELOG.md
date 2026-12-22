@@ -21,6 +21,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   improvements. Backed by `GET /api/external/recurring-charges`; see the
   [recurring charges reference](./docs/reference/recurring-charges.md).
 
+- New tool `get_cashflow_summary` (`budget:read`). It returns income, expenses
+  (fixed, tracked categories and variable) and net for each cashflow month in a range
+  of up to 24 months, with the totals and monthly averages of the completed months.
+  `includeCategories` adds each month's amount per category. Backed by
+  `GET /api/external/cashflow-summary`; see the
+  [cashflow summary reference](./docs/reference/cashflow-summary.md).
+
 - New tool `get_riseup_context` (works with any valid token). It returns RiseUp's
   context: RiseUp's own knowledge of how its cashflow works and how to read the
   customer's financial data, as `{ riseup_context }`. The AI app calls it once at the

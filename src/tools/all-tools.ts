@@ -1,5 +1,6 @@
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { registerBudgetTool } from './budget.js';
+import { registerCashflowSummaryTool } from './cashflow-summary.js';
 import { registerTransactionsTool } from './transactions.js';
 import { registerRecurringChargesTool } from './recurring-charges.js';
 import { registerMortgagesTool } from './mortgages.js';
@@ -15,6 +16,7 @@ import { registerRiseupContextTool } from './riseup-context.js';
 export function registerAllTools(server: McpServer): void {
   registerRiseupContextTool(server);
   registerBudgetTool(server);
+  registerCashflowSummaryTool(server);
   registerTransactionsTool(server);
   registerRecurringChargesTool(server);
   registerMortgagesTool(server);
