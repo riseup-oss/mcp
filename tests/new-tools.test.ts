@@ -9,6 +9,7 @@ import { fetchInvestmentsData, fetchSavingsData, registerSavingsInvestmentsTools
 import { fetchLoansData, registerLoansTool } from '../src/tools/loans.js';
 import { fetchRecurringCharges, registerRecurringChargesTool } from '../src/tools/recurring-charges.js';
 import { fetchRiseupContext, RISEUP_CONTEXT_DAILY_LIMIT_MESSAGE } from '../src/tools/riseup-context.js';
+import { fetchRiseupInsights } from '../src/tools/riseup-insights.js';
 import { jsonToolResult } from '../src/tools/tool-result.js';
 
 const VALID_TOKEN = 'riseup_pat_TEST_FIXTURE_not_a_real_token';
@@ -47,6 +48,20 @@ describe('fetchRiseupContext', () => {
   it('passes on the general request limit as is', async () => {
     mock429({ error: 'rate_limit_exceeded', window: 'minute', retryAfterSeconds: 12 });
     await expect(fetchRiseupContext(CONFIG)).rejects.toThrow(/RiseUp API 429: .*rate_limit_exceeded/);
+  });
+});
+
+describe('fetchRiseupInsights', () => {
+  it('calls /api/external/riseup-insights with maxInsights and returns the parsed body', async () => {
+    const fetchSpy = mockFetch({ insights: ['תובנה'] });
+    await expect(fetchRiseupInsights(2, CONFIG)).resolves.toEqual({ insights: ['תובנה'] });
+    expect(fetchSpy.mock.calls[0]?.[0]).toBe('http://localhost:3000/api/external/riseup-insights?maxInsights=2');
+  });
+
+  it('sends no query without maxInsights, so the API uses its default', async () => {
+    const fetchSpy = mockFetch({ insights: [] });
+    await fetchRiseupInsights(undefined, CONFIG);
+    expect(fetchSpy.mock.calls[0]?.[0]).toBe('http://localhost:3000/api/external/riseup-insights');
   });
 });
 
