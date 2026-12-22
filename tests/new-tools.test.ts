@@ -7,6 +7,7 @@ import { fetchFutureBankBalancesPrediction } from '../src/tools/future-balances.
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { fetchInvestmentsData, fetchSavingsData, registerSavingsInvestmentsTools } from '../src/tools/savings-investments.js';
 import { fetchLoansData, registerLoansTool } from '../src/tools/loans.js';
+import { fetchRecurringCharges, registerRecurringChargesTool } from '../src/tools/recurring-charges.js';
 import { fetchRiseupContext, RISEUP_CONTEXT_DAILY_LIMIT_MESSAGE } from '../src/tools/riseup-context.js';
 import { jsonToolResult } from '../src/tools/tool-result.js';
 
@@ -182,6 +183,25 @@ describe('get_savings_data / get_investments_data tool handlers', () => {
 
     expect(fetchSpy.mock.calls[0]?.[0]).toBe(`http://localhost:3000${path}`);
     expect(result).toEqual(jsonToolResult(body));
+  });
+});
+
+describe('get_recurring_charges', () => {
+  it('calls /api/external/recurring-charges with no query string and the Bearer token', async () => {
+    const fetchSpy = mockFetch({ recurring_charges: [] });
+    await expect(fetchRecurringCharges(CONFIG)).resolves.toEqual({ recurring_charges: [] });
+    expect(fetchSpy).toHaveBeenCalledWith(
+      'http://localhost:3000/api/external/recurring-charges',
+      expect.objectContaining({
+        headers: expect.objectContaining({ Authorization: `Bearer ${VALID_TOKEN}` }),
+      }),
+    );
+  });
+
+  it('is registered under its documented name', () => {
+    const names: string[] = [];
+    registerRecurringChargesTool({ registerTool: (name: string) => names.push(name) } as unknown as McpServer);
+    expect(names).toEqual(['get_recurring_charges']);
   });
 });
 

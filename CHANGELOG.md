@@ -9,6 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- New tool `get_recurring_charges` (`budget:read`, so existing budget tokens work
+  without re-issuing). It returns your recurring charges: the fixed expenses of
+  the current cashflow month, each with its merchant, category, amount (charged
+  or still predicted), how often it is charged and how many times it was charged
+  so far. When it has an earlier charge
+  in the last 6 months, it also has the amount of 6 months ago, or as close to
+  that as its period allows; a charge paid in installments has its payment
+  number and total number of payments. Use it to
+  understand your recurring charges, e.g. to examine them for possible
+  improvements. Backed by `GET /api/external/recurring-charges`; see the
+  [recurring charges reference](./docs/reference/recurring-charges.md).
+
 - New tool `get_riseup_context` (works with any valid token). It returns RiseUp's
   context: RiseUp's own knowledge of how its cashflow works and how to read the
   customer's financial data, as `{ riseup_context }`. The AI app calls it once at the
