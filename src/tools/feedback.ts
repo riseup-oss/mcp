@@ -10,7 +10,7 @@ export const FEEDBACK_CATEGORIES = [
 ] as const;
 export const FEEDBACK_IMPACTS = ['blocked', 'worked_around', 'friction'] as const;
 export const FEEDBACK_TOOL_NAMES = [
-  'get_riseup_context', 'get_budget', 'get_cashflow_summary', 'get_transactions', 'get_recurring_charges', 'get_mortgages_data',
+  'get_riseup_context', 'get_riseup_insights', 'get_budget', 'get_cashflow_summary', 'get_transactions', 'get_recurring_charges', 'get_mortgages_data',
   'get_current_bank_balances_data', 'get_historical_bank_balances_data',
   'get_benchmarks_data', 'get_future_bank_balances_prediction', 'get_savings_data', 'get_investments_data', 'get_loans_data',
   'get_latest_version', 'change_transactions_category', 'change_sequence_category', 'change_business_names_category',

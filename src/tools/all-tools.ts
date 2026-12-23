@@ -13,10 +13,12 @@ import { registerFeedbackTool } from './feedback.js';
 import { registerRiseupContextTool } from './riseup-context.js';
 import { registerLatestVersionTool } from './version.js';
 import { registerCategoryActionTools } from './category-actions.js';
+import { registerRiseupInsightsTool } from './riseup-insights.js';
 
 // Every tool of the server. The feedback tool's tool_name list must name all of them (checked in tests/feedback.test.ts).
 export function registerAllTools(server: McpServer): void {
   registerRiseupContextTool(server);
+  registerRiseupInsightsTool(server);
   registerBudgetTool(server);
   registerCashflowSummaryTool(server);
   registerTransactionsTool(server);
