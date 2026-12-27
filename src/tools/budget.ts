@@ -1,14 +1,23 @@
 import { z } from 'zod';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { loadConfigFromEnv, riseupGet, type RiseupClientConfig } from '../client.js';
-import { jsonToolResult } from './tool-result.js';
+import { loadConfigFromEnv, riseupGetOrNothing, type RiseupClientConfig } from '../client.js';
+import { EMPTY_OR_ERROR_DOC, jsonToolResult } from './tool-result.js';
 
 const BUDGET_DATE = z.string().regex(/^(\d{4}-\d{2}|current|previous)$/, {
   message: 'Use "YYYY-MM" (e.g. "2026-05"), "current", or "previous"',
 });
 
+// Duplicated in RiseUp's hosted connector (this note and fetchBudget's no-budget handling), like errorToolResult and
+// EMPTY_OR_ERROR_DOC in tool-result.ts. The two servers share no package, so a change to one of these goes to both.
+export const NO_BUDGET_NOTE = 'RiseUp has no budget for this month. The customer may have joined recently and their budget is still being built, or the month is outside their data. Try "current" or another month, or suggest checking the RiseUp app.';
+
+// The API answers a month without a budget with empty lists and no budgetDate (with version_id, which is
+// kept); an API from before that answered with an empty body, which gets the same fields. Both get the note.
 export async function fetchBudget(date: string, config: RiseupClientConfig): Promise<unknown> {
-  return riseupGet(config, `/api/external/budget/${encodeURIComponent(date)}`);
+  const budget = await riseupGetOrNothing<Record<string, unknown>>(config, `/api/external/budget/${encodeURIComponent(date)}`);
+  const answer = budget ?? { envelopes: [], excluded: [], version_id: null };
+  const isNoBudget = typeof answer === 'object' && !Array.isArray(answer) && !('budgetDate' in answer);
+  return isNoBudget ? { date, budget: null, ...answer, note: NO_BUDGET_NOTE } : answer;
 }
 
 export function registerBudgetTool(server: McpServer): void {
@@ -73,6 +82,8 @@ Response shape:
   version_id: number | null,                  // the id of the customer's latest completed version when this budget was read (once per response, not per envelope). A higher id than one you saw before means RiseUp ran again and the data may have changed. null when it couldn't be read: the data is still complete; call get_latest_version if you need the id
   _meta: { source: "riseup-external-api", tokenRef: string }
 }
+
+When RiseUp has no budget for the month (it isn't built yet, or the month is outside the customer's data), the result has no budgetDate, \`budget: null\`, empty \`envelopes\` and \`excluded\` lists and a \`note\`, with version_id as usual. ${EMPTY_OR_ERROR_DOC}
 
 Amount spent in an expense envelope = sum of its actuals' billingAmount minus the sum of their incomeAmount (refunds). For an income envelope (e.g. salary), the amount received = sum of its actuals' incomeAmount.
 

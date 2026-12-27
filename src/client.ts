@@ -90,6 +90,12 @@ export async function riseupGet<T>(config: RiseupClientConfig, path: string): Pr
   return _request<T>(config, path, { method: 'GET' });
 }
 
+// For the one read whose empty 2xx body means "nothing there" (a month without a budget, from an API that did not
+// yet answer it with a body): null instead of a failure. Everywhere else an empty body stays an unreadable response.
+export async function riseupGetOrNothing<T>(config: RiseupClientConfig, path: string): Promise<T | null> {
+  return _request<T | null>(config, path, { method: 'GET', emptyBodyIsNull: true });
+}
+
 // The writes: send_riseup_feedback sends a feedback report (it never changes the customer's data), and the category
 // actions (the change_*_category tools) change categories, with a token that has the budget:read and budget:write scopes.
 export async function riseupPost<T>(config: RiseupClientConfig, path: string, body: unknown): Promise<T> {
@@ -99,7 +105,7 @@ export async function riseupPost<T>(config: RiseupClientConfig, path: string, bo
 async function _request<T>(
   config: RiseupClientConfig,
   path: string,
-  init: { method: 'GET' | 'POST', body?: string, headers?: Record<string, string> },
+  init: { method: 'GET' | 'POST', body?: string, headers?: Record<string, string>, emptyBodyIsNull?: boolean },
 ): Promise<T> {
   const url = `${config.apiBase}${path}`;
   let response: Response;
@@ -119,11 +125,12 @@ async function _request<T>(
     throw new Error(`Network error calling ${url}: ${detail}`);
   }
   if (response.status === 401) {
-    throw new RiseupApiError(401, `RiseUp PAT was rejected (401). Token may be expired or revoked. Recreate at ${TOKENS_URL}`);
+    const body = _parseJson(await response.text());
+    throw new RiseupApiError(401, `RiseUp PAT was rejected (401). Token may be expired or revoked. Recreate at ${TOKENS_URL}`, body);
   }
   if (response.status === 403) {
-    const detail = await _parse403Detail(response);
-    throw new RiseupApiError(403, `RiseUp PAT lacks the required scope (403).${detail} Recreate the token with the right scopes at ${TOKENS_URL}`);
+    const body = _parseJson(await response.text());
+    throw new RiseupApiError(403, _forbiddenMessage(body), body);
   }
   if (!response.ok) {
     const text = await response.text();
@@ -131,6 +138,10 @@ async function _request<T>(
     throw new RiseupApiError(
       response.status, `RiseUp API ${response.status}: ${text.slice(0, 200)}`, body, _retryAfterSeconds(response, body),
     );
+  }
+  if (init.emptyBodyIsNull) {
+    const text = await response.text();
+    return (text.trim() === '' ? null : JSON.parse(text)) as T;
   }
   return (await response.json()) as T;
 }
@@ -150,24 +161,23 @@ function _retryAfterSeconds(response: Response, body: unknown): number | undefin
   return candidates.find((value): value is number => typeof value === 'number' && Number.isFinite(value) && value > 0);
 }
 
-async function _parse403Detail(response: Response): Promise<string> {
-  const body = await response.text();
-  try {
-    const parsed = JSON.parse(body) as { required?: string; availableOnToken?: string[]; error?: string };
-    if (parsed?.required) {
-      let detail = ` Missing scope: ${parsed.required}.`;
-      if (Array.isArray(parsed.availableOnToken)) {
-        detail += parsed.availableOnToken.length > 0
-          ? ` Your token has: ${parsed.availableOnToken.join(', ')}.`
-          : ' Your token has no scopes.';
-      }
-      return detail;
-    }
-    if (parsed?.error) {
-      return ` ${parsed.error}.`;
-    }
-  } catch {
-    // body wasn't JSON — fall through to no detail
+// A 403 is a permission problem, and its message says so. A missing scope (the usual case) names the scope and what the
+// token has; any other refusal gives the API's own explanation.
+function _forbiddenMessage(body: unknown): string {
+  const parsed = (body ?? {}) as { required?: string | string[]; availableOnToken?: string[]; error?: string; message?: string };
+  const isMissingScope = parsed.required !== undefined || parsed.error === undefined || parsed.error === 'missing_scope';
+  if (!isMissingScope) {
+    const reason = parsed.message ?? parsed.error ?? '';
+    return reason.startsWith('Permission problem') ? reason : `Permission problem: RiseUp refused this call (403): ${reason}`;
   }
-  return '';
+  let detail = '';
+  if (parsed.required) {
+    detail = ` Missing scope: ${[parsed.required].flat().join(', ')}.`;
+    if (Array.isArray(parsed.availableOnToken)) {
+      detail += parsed.availableOnToken.length > 0
+        ? ` Your token has: ${parsed.availableOnToken.join(', ')}.`
+        : ' Your token has no scopes.';
+    }
+  }
+  return `Permission problem: RiseUp PAT lacks the required scope (403).${detail} Recreate the token with the right scopes at ${TOKENS_URL}`;
 }
