@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Errors can no longer be mistaken for "no data". Every error response of the API
+  is now a JSON object with an `error` field (a short code) and a `message` that
+  says what the problem was; a `401` and a bare `403` used to have no body. A
+  permission problem (`403`) says so in its message. A failed tool call returns
+  JSON with an `error` field too (with the API's `code`, the `status` and
+  the missing `required` scope), instead of a bare text. A successful result never has an `error`
+  field, so an empty result without one means RiseUp found no data for the given
+  parameters. See [errors](./docs/errors.md).
+- `get_budget` for a month without a budget now returns
+  `{ date, budget: null, envelopes: [], excluded: [], version_id, note }`
+  instead of failing on the API's empty answer: an empty result always has a
+  body with its fields, empty.
+
 ### Added
 
 - New tool `get_riseup_insights` (works with any valid token). Each insight is

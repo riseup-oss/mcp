@@ -79,6 +79,16 @@ Each entry in `envelopes` has:
 
 Don't assume any specific ordering of envelopes. Sort or filter by `type` on your side if you need a particular slice.
 
+## An empty result
+
+When RiseUp has no budget for the month (it isn't built yet, or the month is outside your data), `GET /api/external/budget/:budgetDate` answers `200` with a body that has the budget's lists, empty, and no `budgetDate` (never an empty body):
+
+```json
+{ "envelopes": [], "excluded": [], "version_id": 3455, "_meta": { "...": "..." } }
+```
+
+The `get_budget` tool adds `"budget": null`, the `date` you asked for and a `note` to it. A response without an `error` field is a successful one: empty data means RiseUp found no data for you with these parameters. It is never how a failure is reported; a failure has an `error` field (see [errors](../errors.md)).
+
 ## Errors
 
 See [the errors page](../errors.md) for the full catalog. The endpoint-specific ones:

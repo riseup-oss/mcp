@@ -14,9 +14,12 @@ import { registerRiseupContextTool } from './riseup-context.js';
 import { registerLatestVersionTool } from './version.js';
 import { registerCategoryActionTools } from './category-actions.js';
 import { registerRiseupInsightsTool } from './riseup-insights.js';
+import { withErrorResults } from './tool-result.js';
 
 // Every tool of the server. The feedback tool's tool_name list must name all of them (checked in tests/feedback.test.ts).
-export function registerAllTools(server: McpServer): void {
+// A tool that fails answers with an `error` field (see errorToolResult), never with a bare exception text.
+export function registerAllTools(mcpServer: McpServer): void {
+  const server = withErrorResults(mcpServer);
   registerRiseupContextTool(server);
   registerRiseupInsightsTool(server);
   registerBudgetTool(server);

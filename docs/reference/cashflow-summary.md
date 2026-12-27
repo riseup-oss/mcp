@@ -73,6 +73,10 @@ The example is shortened: `totals` and `monthlyAverages` have the same amount fi
 
 Amounts are in ILS and are what actually happened: planned amounts, expected income and transactions excluded from your cashflow are not included. A refund in a tracked category lowers that category's expense and isn't counted as income. The `השקעה וחיסכון` category is money you put aside; it is part of `expenses` and `net`, and in one month it can appear in both the `fixedExpenses` and `trackedCategoryExpenses` groups.
 
+## An empty result
+
+When none of the requested months has data, the response is `200` with `"months": []`, `"completedMonths": null` and the months listed in `monthsWithoutData`. A response without an `error` field is a successful one: empty data means RiseUp found no data for you in these months. It is never how a failure is reported; a failure has an `error` field (see [errors](../errors.md)).
+
 ## Errors
 
 See [the errors page](../errors.md) for the full catalog. The endpoint-specific one:

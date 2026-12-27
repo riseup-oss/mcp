@@ -165,7 +165,9 @@ export function registerFeedbackTool(server: McpServer): void {
     async (input) => {
       const result = await sendFeedback(input, loadConfigFromEnv(), platformOf(server.server.getClientVersion()?.name));
       const failed = result.status === 'rejected' || result.status === 'unconfirmed';
-      return failed ? { ...jsonToolResult(result), isError: true } : jsonToolResult(result);
+      // A report that was not received has the `error` field of every failure: its message, which says whether to resend.
+      const body = result.status === 'received' ? result : { ...result, error: result.message };
+      return failed ? { ...jsonToolResult(body), isError: true } : jsonToolResult(body);
     },
   );
 }

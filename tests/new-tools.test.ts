@@ -10,7 +10,7 @@ import { fetchLoansData, registerLoansTool } from '../src/tools/loans.js';
 import { fetchRecurringCharges, registerRecurringChargesTool } from '../src/tools/recurring-charges.js';
 import { fetchRiseupContext, RISEUP_CONTEXT_DAILY_LIMIT_MESSAGE } from '../src/tools/riseup-context.js';
 import { fetchRiseupInsights } from '../src/tools/riseup-insights.js';
-import { jsonToolResult } from '../src/tools/tool-result.js';
+import { errorToolResult, jsonToolResult } from '../src/tools/tool-result.js';
 
 const VALID_TOKEN = 'riseup_pat_TEST_FIXTURE_not_a_real_token';
 const CONFIG: RiseupClientConfig = {
@@ -43,6 +43,14 @@ describe('fetchRiseupContext', () => {
   it('fails on its daily limit with an error that says not to retry today', async () => {
     mock429({ error: 'riseup_context_daily_limit' });
     await expect(fetchRiseupContext(CONFIG)).rejects.toThrow(RISEUP_CONTEXT_DAILY_LIMIT_MESSAGE);
+  });
+
+  it('keeps that error as the tool\'s error also when the API sends its own message', async () => {
+    mock429({ error: 'riseup_context_daily_limit', message: 'The daily limit was reached.' });
+    const error = await fetchRiseupContext(CONFIG).catch((e: unknown) => e);
+    expect(JSON.parse(errorToolResult(error).content[0].text)).toEqual({
+      error: RISEUP_CONTEXT_DAILY_LIMIT_MESSAGE, code: 'riseup_context_daily_limit', status: 429,
+    });
   });
 
   it('passes on the general request limit as is', async () => {

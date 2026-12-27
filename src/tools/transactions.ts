@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { loadConfigFromEnv, riseupGet, type RiseupClientConfig } from '../client.js';
-import { jsonToolResult } from './tool-result.js';
+import { EMPTY_OR_ERROR_DOC, errorToolResult, jsonToolResult } from './tool-result.js';
 
 const CASHFLOW_MONTH = z.string().regex(/^\d{4}-\d{2}$/, {
   message: 'Use "YYYY-MM" (e.g. "2026-05"). Compute the current month from today\'s date if the user asked about "this month".',
@@ -110,6 +110,8 @@ Response shape:
   _meta: { source: "riseup-external-api", tokenRef: string }
 }
 
+An empty \`transactions\` list comes with version_id too. ${EMPTY_OR_ERROR_DOC}
+
 All dates and times, in the filters and in the response, are in Israel time (Asia/Jerusalem); \`cashflowDate\` / \`cashflowMonth\` is a cashflow month, not a point in time.
 
 All money values are in Israeli shekels (ILS) and stored as positive numbers — use \`isIncome\` to determine income vs expense, don't infer from sign. Installment fields (\`installmentNumber\`, \`totalNumberOfInstallments\`, \`totalNumberOfPayments\`) are only meaningful when \`isInstallment\` is true. Fields that aren't populated for a given transaction may be absent.
@@ -138,15 +140,9 @@ All money values are in Israeli shekels (ILS) and stored as positive numbers —
     },
     async ({ cashflowMonth, transactionDate, businessName, maxTransactions, fetchedAtFrom, fetchedAtTo }) => {
       if (!cashflowMonth && !transactionDate && !fetchedAtFrom) {
-        return {
-          isError: true,
-          content: [
-            {
-              type: 'text' as const,
-              text: 'Provide cashflowMonth ("YYYY-MM"), transactionDate ("YYYY-MM-DD") or fetchedAtFrom ("YYYY-MM-DD HH:mm:ss.SSS", Israel time) — businessName or fetchedAtTo alone is not enough. Compute the month from today\'s date if the user asked about "this month".',
-            },
-          ],
-        };
+        return errorToolResult(new Error(
+          'Provide cashflowMonth ("YYYY-MM"), transactionDate ("YYYY-MM-DD") or fetchedAtFrom ("YYYY-MM-DD HH:mm:ss.SSS", Israel time) — businessName or fetchedAtTo alone is not enough. Compute the month from today\'s date if the user asked about "this month".',
+        ));
       }
       const result = await fetchTransactions(
         { cashflowMonth, transactionDate, businessName, maxTransactions, fetchedAtFrom, fetchedAtTo },

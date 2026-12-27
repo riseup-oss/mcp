@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
-import { fetchBudget } from '../src/tools/budget.js';
+import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { fetchBudget, NO_BUDGET_NOTE, registerBudgetTool } from '../src/tools/budget.js';
+import { withErrorResults } from '../src/tools/tool-result.js';
 import { loadConfigFromEnv, riseupGet, type RiseupClientConfig } from '../src/client.js';
 
 const VALID_TOKEN = 'riseup_pat_abcdef1234567890';
@@ -190,7 +192,7 @@ describe('riseupGet', () => {
 describe('fetchBudget', () => {
   it('calls /api/external/budget/:date and returns the parsed JSON body', async () => {
     const fetchSpy = jest.spyOn(globalThis, 'fetch').mockResolvedValueOnce(new Response(
-      JSON.stringify({ month: '2026-05', total: 1234 }),
+      JSON.stringify({ budgetDate: '2026-05', total: 1234 }),
       { status: 200, headers: { 'content-type': 'application/json' } },
     ));
     const result = await fetchBudget('2026-05', CONFIG);
@@ -198,12 +200,84 @@ describe('fetchBudget', () => {
       'http://localhost:3000/api/external/budget/2026-05',
       expect.anything(),
     );
-    expect(result).toEqual({ month: '2026-05', total: 1234 });
+    expect(result).toEqual({ budgetDate: '2026-05', total: 1234 });
   });
 
   it('URL-encodes the date path component', async () => {
     const fetchSpy = jest.spyOn(globalThis, 'fetch').mockResolvedValueOnce(new Response('{}', { status: 200 }));
     await fetchBudget('current', CONFIG);
     expect((fetchSpy.mock.calls[0][0] as string)).toBe('http://localhost:3000/api/external/budget/current');
+  });
+
+  it('answers a month without a budget with a note, keeping the version', async () => {
+    const noBudget = { envelopes: [], excluded: [], version_id: 7 };
+    jest.spyOn(globalThis, 'fetch').mockResolvedValueOnce(new Response(JSON.stringify(noBudget), { status: 200 }));
+    expect(await fetchBudget('2031-01', CONFIG)).toEqual({ date: '2031-01', budget: null, ...noBudget, note: NO_BUDGET_NOTE });
+    // An API from before that change answers with an empty body
+    jest.spyOn(globalThis, 'fetch').mockResolvedValueOnce(new Response('', { status: 200 }));
+    const legacy = { date: '2031-01', budget: null, envelopes: [], excluded: [], version_id: null, note: NO_BUDGET_NOTE };
+    expect(await fetchBudget('2031-01', CONFIG)).toEqual(legacy);
+    // Only the budget read: an empty body is still an unreadable response anywhere else
+    jest.spyOn(globalThis, 'fetch').mockResolvedValueOnce(new Response('', { status: 200 }));
+    await expect(riseupGet(CONFIG, '/api/external/transactions?cashflowMonth=2026-12')).rejects.toThrow();
+  });
+});
+
+describe('withErrorResults', () => {
+  it('keeps the rest of the server (the feedback tool reads server.server)', () => {
+    const inner = { getClientVersion: () => ({ name: 'claude-code' }) };
+    const wrapped = withErrorResults({ server: inner, registerTool: () => undefined } as unknown as McpServer);
+    expect(wrapped.server).toBe(inner);
+  });
+});
+
+describe('a failed tool call', () => {
+  type Result = { isError?: boolean, content: { text: string }[] };
+  function budgetHandler(): (input: { date: string }) => Promise<Result> {
+    let handler: ((input: { date: string }) => Promise<Result>) | undefined;
+    const server = { registerTool: (_name: string, _config: unknown, h: typeof handler) => { handler = h; } } as unknown as McpServer;
+    registerBudgetTool(withErrorResults(server));
+    return handler!;
+  }
+  const answer = async (response: Response) => {
+    jest.spyOn(globalThis, 'fetch').mockResolvedValueOnce(response);
+    process.env.RISEUP_PAT = VALID_TOKEN;
+    const result = await budgetHandler()({ date: 'current' });
+    return { isError: result.isError, body: JSON.parse(result.content[0].text) };
+  };
+
+  it('has an error field that says a missing scope is a permission problem, with the API\'s code and the scope', async () => {
+    const api = { error: 'missing_scope', required: 'budget:read', availableOnToken: ['balances:read'], message: 'Permission problem: the token lacks the scope.' };
+    const { isError, body } = await answer(new Response(JSON.stringify(api), { status: 403 }));
+    expect(isError).toBe(true);
+    expect(body).toEqual({
+      error: expect.stringMatching(/^Permission problem: RiseUp PAT lacks the required scope \(403\)\. Missing scope: budget:read\. Your token has: balances:read\./),
+      status: 403,
+      code: 'missing_scope',
+      required: 'budget:read',
+    });
+  });
+
+  it('has an error field for any other refusal, a server problem and a problem before the call', async () => {
+    const refused = await answer(new Response(JSON.stringify({ error: 'customer_not_enabled', message: 'Not enabled for this customer.' }), { status: 403 }));
+    expect(refused.body).toMatchObject({ error: 'Permission problem: RiseUp refused this call (403): Not enabled for this customer.', code: 'customer_not_enabled' });
+    const repeated = await answer(new Response(JSON.stringify({ error: 'forbidden', message: 'Permission problem: not allowed.' }), { status: 403 }));
+    expect(repeated.body.error).toBe('Permission problem: not allowed.');
+    // Any other answer of the API: its own message
+    const server = await answer(new Response(JSON.stringify({ error: 'internal_error', message: 'A temporary problem.' }), { status: 500 }));
+    expect(server).toEqual({ isError: true, body: { error: 'A temporary problem.', code: 'internal_error', status: 500 } });
+    const noMessage = await answer(new Response('oops', { status: 500 }));
+    expect(noMessage.body).toEqual({ error: 'RiseUp API 500: oops', status: 500 });
+    delete process.env.RISEUP_PAT;
+    const result = await budgetHandler()({ date: 'current' });
+    expect(result.isError).toBe(true);
+    expect(JSON.parse(result.content[0].text)).toEqual({ error: expect.stringContaining('RISEUP_PAT environment variable is not set') });
+  });
+
+  it('a successful result has no error field, also when it is empty', async () => {
+    const { isError, body } = await answer(new Response(JSON.stringify({ envelopes: [], excluded: [], version_id: 7 }), { status: 200 }));
+    expect(isError).toBeUndefined();
+    expect(body).not.toHaveProperty('error');
+    expect(body).toMatchObject({ budget: null, envelopes: [], version_id: 7 });
   });
 });

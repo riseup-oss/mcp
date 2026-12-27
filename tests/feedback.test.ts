@@ -190,13 +190,20 @@ describe('send_riseup_feedback tool handler', () => {
     expect(ok.isError).toBeUndefined();
     expect(JSON.parse(ok.content[0]?.text ?? '')).toEqual({ status: 'received', message: RECEIVED_MESSAGE });
 
+    expect(JSON.parse(ok.content[0]?.text ?? '')).not.toHaveProperty('error');
+
     mockResponse(429, { status: 'rate_limited' });
-    expect((await handler()(INPUT)).isError).toBeUndefined();
+    const limited = await handler()(INPUT);
+    expect(limited.isError).toBeUndefined();
+    const limitedBody = JSON.parse(limited.content[0]?.text ?? '');
+    expect(limitedBody).toEqual({ status: 'rate_limited', message: limitedBody.message, error: limitedBody.message });
 
     mockResponse(400, {});
     const rejected = await handler()(INPUT);
     expect(rejected.isError).toBe(true);
-    expect(JSON.parse(rejected.content[0]?.text ?? '').status).toBe('rejected');
+    const rejectedBody = JSON.parse(rejected.content[0]?.text ?? '');
+    expect(rejectedBody.status).toBe('rejected');
+    expect(rejectedBody.error).toBe(rejectedBody.message);
 
     mockResponse(500, {});
     const unconfirmed = await handler()(INPUT);

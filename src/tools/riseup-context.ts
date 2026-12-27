@@ -23,7 +23,8 @@ export async function fetchRiseupContext(config: RiseupClientConfig): Promise<un
     return await riseupGet(config, '/api/external/riseup-context');
   } catch (e) {
     if (e instanceof RiseupApiError && e.status === 429 && (e.body as { error?: unknown } | null)?.error === 'riseup_context_daily_limit') {
-      throw new RiseupApiError(429, RISEUP_CONTEXT_DAILY_LIMIT_MESSAGE, e.body);
+      // The API's own message is left out, so the tool's error is this one (it also says to continue with the other tools).
+      throw new RiseupApiError(429, RISEUP_CONTEXT_DAILY_LIMIT_MESSAGE, { error: 'riseup_context_daily_limit' });
     }
     throw e;
   }
