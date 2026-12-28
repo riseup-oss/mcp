@@ -24,6 +24,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `get_budget` (and `GET /api/external/budget/:budgetDate`) now returns the month's
+  plan as the RiseUp app shows it: `riseupGoal` (the monthly goal),
+  `riseupGoalWasSetManually` (the customer set it, or RiseUp calculated it),
+  `variableExpenses` (the variable expenses `target` and `leftToSpend` for the
+  month, and per week in `weeks`; a past week has only `spent`) and, when the
+  customer set one,
+  `expectedVariableIncome`. The `riseupGoal` envelope is no longer returned: it
+  was a placeholder whose `originalAmount` was always `0`, though documented as
+  the goal amount. The month
+  after the current one can be requested by its `YYYY-MM`. If reading the plan
+  fails, the whole call fails with an error; a budget is never returned with part
+  of these fields because of a problem.
 - New tool `get_riseup_insights` (works with any valid token). Each insight is
   returned only when the token has all the scopes that insight needs, so a token
   with fewer scopes gets fewer insights. It returns RiseUp's insights for the customer as `{ insights }`: short

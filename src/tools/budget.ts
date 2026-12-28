@@ -28,7 +28,7 @@ export function registerBudgetTool(server: McpServer): void {
 
 Input parameters:
   - date (string, required): The month to fetch. One of:
-      - "YYYY-MM" — a specific month (e.g. "2026-05")
+      - "YYYY-MM" — a specific month (e.g. "2026-05"); also the month after the current one (see below)
       - "current" — the current cashflow month
       - "previous" — the previous cashflow month
 
@@ -36,11 +36,28 @@ Response shape:
 {
   budgetDate: "YYYY-MM",                     // the cashflow month this response covers
   lastUpdatedAt: ISO datetime,                // when the cashflow was last refreshed
+  riseupGoal?: number,                        // the customer's monthly goal as the RiseUp app shows it ("כמה אני אשים בצד החודש"): how much to put aside this month (ILS). When variable expenses go over their target the overspend is taken off the goal, down to 0, so it can be lower than the amount that was set
+  riseupGoalWasSetManually?: boolean,         // who set the goal: true = the customer entered it, false = RiseUp calculated it from the customer's history
+  variableExpenses?: {                        // the plan for variable expenses (the envelope of type 'variable'), as the app shows it
+    target: number,                           // how much can go on variable expenses this month while still meeting the goal ("כדאי להוציא עד"): the month's expected income minus its fixed expenses, tracked categories and the goal. Never below 0
+    leftToSpend: number,                      // target minus what was already spent on variable expenses this month; negative = over the target by that amount
+    weeks: [                                  // the same per week of the cashflow month, in order
+      {
+        weekIndex: number,                    // 0-based week number within the month
+        startDate: "YYYY-MM-DD",              // first day of the week
+        endDate: "YYYY-MM-DD",                // the day AFTER the week's last day (exclusive)
+        spent: number,                        // variable expenses of this week
+        target?: number,                      // spent + leftToSpend. Only on the current week and the coming ones: a past week (one that ended before today) has no target and no leftToSpend field
+        leftToSpend?: number                  // what is left for this week; never negative. Only on the current week and the coming ones
+      }
+    ]
+  },
+  expectedVariableIncome?: number,            // only when the customer told RiseUp how much variable income they expect this month: that total (ILS, positive), including what already arrived. Absent when they didn't
   envelopes: [
     {
       id: string,
-      type: "fixed" | "variable" | "variableIncome" | "trackingCategory" | "riseupGoal",
-      originalAmount: number | null,          // the envelope's planned amount for the month (ILS); it stays as planned after transactions arrive. On 'trackingCategory': the category's target ("יעד בקטגוריה"); a target of 0 set by the customer means no budget. On 'fixed': the predicted amount of this fixed expense or income. On 'riseupGoal': the goal amount. null on 'variable' and 'variableIncome', which have no plan (null means "no plan", not a target of 0).
+      type: "fixed" | "variable" | "variableIncome" | "trackingCategory",
+      originalAmount: number | null,          // the envelope's planned amount for the month (ILS); it stays as planned after transactions arrive. On 'trackingCategory': the category's target ("יעד בקטגוריה"); a target of 0 set by the customer means no budget. On 'fixed': the predicted amount of this fixed expense or income. null on 'variable' and 'variableIncome', which have no plan (null means "no plan", not a target of 0).
       isCustomPrediction?: boolean,           // 'trackingCategory' only: who set the target in originalAmount — true = the customer set it, false = RiseUp estimated it from the customer's history
       balancedAmount: number | null,          // deprecated, kept for compatibility: use originalAmount for the plan and the actuals for what actually happened (see 'fixed' below). It is not updated from transactions (it equals originalAmount on 'fixed' and is 0 on 'trackingCategory'), so don't read it as a target or as an amount spent
       balanceDate: string,                    // when RiseUp stops waiting for transactions in this envelope. On 'fixed': the date by which the payment is expected; if it has no actuals and this date is before lastUpdatedAt, it did not arrive this month. On 'trackingCategory': shortly after its week or month ends, when the period closes; not needed to judge over or under the target
@@ -90,9 +107,14 @@ Amount spent in an expense envelope = sum of its actuals' billingAmount minus th
 Envelope type semantics:
   - 'fixed': Fixed expenses and incomes (rent, subscriptions, insurance, salary) — recurring with known amounts. originalAmount is the predicted amount and does not change. What this fixed item comes to this month, as the RiseUp app shows it: once it has actuals, the amount actually paid (or received) = the amount from its actuals; if it has no actuals and its balanceDate is before lastUpdatedAt, 0 (it did not arrive this month); otherwise still the predicted originalAmount.
   - 'trackingCategory': A category the customer tracks against a target, e.g. "סופר" with a 2,900 ILS target. Compare the amount spent with originalAmount, and call the category by its name as shown in the app (see details.trackingCategory.name). When isCustomPrediction is true the customer set the target; a customer-set target of 0 means no budget for this category. When it is false RiseUp estimated the target from the customer's history — say so rather than calling it the customer's goal. For a weekly category, add up its weekly envelopes to answer about the whole month; judge over/under for a single week only when the customer asks about a week. A partial week at the start or end of the month has a smaller target. The savings category ("__saving-hidden-category__", type "saving") holds money put aside — never describe it as overspending.
-  - 'variable': "Other" day-to-day discretionary spending — not fixed and not in a tracked category. When users ask about "variable expenses" they mean this bucket. It has no target; report the amount spent.
-  - 'variableIncome': Variable (non-fixed) income — freelance, one-off payments, etc. It has no target.
-  - 'riseupGoal': A savings goal the customer set through the RiseUp product.
+  - 'variable': "Other" day-to-day discretionary spending — not fixed and not in a tracked category. When users ask about "variable expenses" they mean this bucket. Its target is not on the envelope: use the top-level variableExpenses (target, leftToSpend and the weeks).
+  - 'variableIncome': Variable (non-fixed) income — freelance, one-off payments, etc. It has no target; when the customer set an expected amount it is the top-level expectedVariableIncome.
+
+The monthly goal (how much the customer wants to put aside this month) is not an envelope: it is the top-level riseupGoal, with riseupGoalWasSetManually.
+
+The month's plan (top-level \`riseupGoal\`, \`riseupGoalWasSetManually\`, \`variableExpenses\`, \`expectedVariableIncome\`) holds the numbers the RiseUp app shows for the month; use them instead of calculating a goal or a variable-expenses target from the envelopes. RiseUp divides what is left for variable expenses between the current week and the coming ones by their number of days, so a partial week at the start or end of the month gets less, and an overspend of the current week is taken off the coming weeks. A past week (one that ended before today, i.e. its endDate is today or earlier) has no \`target\` and no \`leftToSpend\` field, only what was spent in it: don't report a target, an amount left or an over/under for it. For "how much is left this week" use the \`leftToSpend\` of the week that contains today; for the whole month use \`variableExpenses.leftToSpend\`. The amounts of the plan are calculated when RiseUp runs, so they are as of \`lastUpdatedAt\`, and a change made since then is not in them yet. Which weeks are past is decided by today's date in Israel, as in the RiseUp app, not by \`lastUpdatedAt\`. The weeks may not add up exactly to the month. In a month that ended, target is what was expected and leftToSpend what was left unspent (or the overspend). When \`expectedVariableIncome\` is present, the income RiseUp counts on from variable incomes is the larger of it and the variable income that actually arrived. A budget is never returned with part of these fields because of a problem: if RiseUp fails to read the plan, the whole call fails with an \`error\`, like any other failure. A successful result lacks them only when they don't exist: \`riseupGoal\` and \`riseupGoalWasSetManually\` when the budget has no goal, \`expectedVariableIncome\` when the customer set none, and all of them for a month RiseUp keeps no plan for (e.g. an old month). Then say the figure isn't available rather than estimating it.
+
+The month after the current one can be requested by its "YYYY-MM" (the month after the \`budgetDate\` of "current"): it holds what RiseUp already expects for it — fixed items, targets, the goal and the variable expenses plan, with every week still ahead — and few or no actuals. It is not available before RiseUp built it.
 
 \`excluded\` contains transactions that are not in the scope of this budget month: they were excluded from the cashflow calculation, by the customer or automatically, and do not count toward the month's income/expense totals. Same shape as the transactions inside envelope actuals.
 

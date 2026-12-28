@@ -63,15 +63,23 @@ The exact JSON shape may evolve as we tighten the public surface. As of today th
 | `budgetDate` | string | The month this budget covers (`YYYY-MM`) |
 | `lastUpdatedAt` | string (ISO 8601) | When this budget last changed |
 | `envelopes` | array | One entry per budget envelope (category) — see below |
+| `riseupGoal` | number | One month only (see below). The monthly goal as the RiseUp app shows it: how much to put aside this month. When variable expenses go over their target, the overspend is taken off the goal, down to `0` |
+| `riseupGoalWasSetManually` | boolean | One month only. `true` if the customer entered the goal, `false` if RiseUp calculated it from the customer's history |
+| `variableExpenses` | object | One month only. The plan for variable expenses as the app shows it: `target` (how much can go on variable expenses this month while still meeting the goal, never below `0`), `leftToSpend` (`target` minus what was spent; negative when over the target) and `weeks`, one item per week of the cashflow month with `weekIndex`, `startDate`, `endDate` (exclusive), `spent`, and, only on the current week and the coming ones, `target` and `leftToSpend` (never negative). A past week, one that ended before today, has no `target` and no `leftToSpend` field |
+| `expectedVariableIncome` | number | One month only, and only when the customer told RiseUp how much variable income they expect this month: that total, positive, including what already arrived |
 | `version_id` | number \| null | The id of the customer's latest completed [version](./latest-version.md) when this budget was read. It appears on every budget object: once at the top level of `GET /api/external/budget/:budgetDate`, and on each budget of the two endpoints that return an array of budgets (the same id on all of them). A higher id than one you saw before means RiseUp ran again and the data may have changed. `null` when it isn't available |
+
+`riseupGoal`, `riseupGoalWasSetManually`, `variableExpenses` and `expectedVariableIncome` are returned by `GET /api/external/budget/:budgetDate` only, not by the two endpoints that return an array of budgets. Their amounts are calculated when RiseUp runs, so they are as of `lastUpdatedAt`; which weeks are past is decided by today's date in Israel, as in the RiseUp app. A budget is never returned with part of them because of a problem: if reading the plan fails, the whole call fails with an error (see [errors](../errors.md)). A successful response lacks them only when they don't exist: the goal fields when the budget has no goal, `expectedVariableIncome` when the customer set none, and all of them for a month RiseUp keeps no plan for (e.g. an old month).
+
+The month after the current one can be requested by its `YYYY-MM` once RiseUp built it. It holds what RiseUp already expects for that month (fixed items, targets, the goal and the variable expenses plan) and few or no `actuals`.
 
 Each entry in `envelopes` has:
 
 | Key | Type | Notes |
 |---|---|---|
 | `id` | string | Stable envelope ID |
-| `type` | string | One of `fixed`, `trackingCategory`, `variable`, `variableIncome`, `riseupGoal` |
-| `originalAmount` | number \| null | Planned amount for the month (positive = expense, negative = income). On `trackingCategory`, the category's target; on `fixed`, the predicted amount; on `riseupGoal`, the goal amount; `null` on `variable` and `variableIncome`, which have no plan (`null` means no plan, not a target of `0`) |
+| `type` | string | One of `fixed`, `trackingCategory`, `variable`, `variableIncome`. The monthly goal is not an envelope: see the top-level `riseupGoal` |
+| `originalAmount` | number \| null | Planned amount for the month (positive = expense, negative = income). On `trackingCategory`, the category's target; on `fixed`, the predicted amount; `null` on `variable` and `variableIncome`, which have no plan (`null` means no plan, not a target of `0`) |
 | `isCustomPrediction` | boolean | `trackingCategory` only: `true` if the customer set the target in `originalAmount`, `false` if RiseUp estimated it from the customer's history |
 | `balancedAmount` | number \| null | Deprecated, kept for compatibility. Use `originalAmount` for the plan and `actuals` for what happened. It isn't updated from transactions: it equals `originalAmount` on `fixed` and is `0` on `trackingCategory` |
 | `balanceDate` | string (`YYYY-MM-DD` on `fixed`, ISO 8601 datetime on `trackingCategory`) | When RiseUp stops waiting for transactions in this envelope. On `fixed`, the date by which the payment is expected (with no `actuals` and this date before `lastUpdatedAt`, the item didn't arrive this month); on `trackingCategory`, shortly after the week or month ends |
