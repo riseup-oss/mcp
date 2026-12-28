@@ -14,7 +14,8 @@
 //   node examples/fetch-budget.mjs 2026-05 | jq '.envelopes | length'
 //   node examples/fetch-budget.mjs current | jq '.envelopes[] | {type, actuals: (.actuals // [] | length)}'
 
-import { loadConfigFromEnv, riseupGet } from '../dist/client.js';
+import { randomUUID } from 'node:crypto';
+import { conversationContext, loadConfigFromEnv, riseupGet } from '../dist/client.js';
 
 const date = process.argv[2] ?? 'current';
 
@@ -28,7 +29,8 @@ const config = loadConfigFromEnv();
 process.stderr.write(`Fetching ${config.apiBase}/api/external/budget/${date}\n`);
 
 try {
-  const budget = await riseupGet(config, `/api/external/budget/${encodeURIComponent(date)}`);
+  // Every API call carries a conversation id (see docs/conversation-id.md): the client sends the one of its context
+  const budget = await conversationContext.run(randomUUID(), () => riseupGet(config, `/api/external/budget/${encodeURIComponent(date)}`));
   process.stdout.write(JSON.stringify(budget, null, 2));
   process.stdout.write('\n');
 } catch (e) {

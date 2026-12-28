@@ -8,6 +8,8 @@ Authorization: Bearer riseup_pat_...
 
 Every response carries `X-Riseup-Token-Ref` for correlation.
 
+Every request needs an `X-Riseup-Conversation-Id` header: an id you create once per conversation and send with every call of it. With the MCP tool it is the required `conversation_id` parameter. See [conversation id](../conversation-id.md).
+
 This endpoint backs the `get_loans_data` MCP tool.
 
 ## `GET /api/external/loans`
@@ -27,7 +29,7 @@ Not included:
 - **Loans RiseUp has no access to** — at banks or credit card companies you didn't connect to RiseUp, insurance or pension funds, non-bank lenders or your employer. Answers built on this data should say they cover only the loans RiseUp sees.
 
 ```bash
-curl -H "Authorization: Bearer riseup_pat_..." \
+curl -H "Authorization: Bearer riseup_pat_..." -H "X-Riseup-Conversation-Id: $CONVERSATION_ID" \
   https://input.riseup.co.il/api/external/loans
 ```
 

@@ -18,9 +18,11 @@ If you lose it, revoke the token and create a new one from the same page.
 ## 2. Call the API with curl
 
 ```bash
-curl -H "Authorization: Bearer riseup_pat_..." \
+curl -H "Authorization: Bearer riseup_pat_..." -H "X-Riseup-Conversation-Id: $CONVERSATION_ID" \
   https://input.riseup.co.il/api/external/budget/current
 ```
+
+`$CONVERSATION_ID` is an id you create (e.g. `CONVERSATION_ID=$(uuidgen)`) and send with every call of one conversation: see [conversation id](./conversation-id.md).
 
 That returns your current month's budget as JSON. The response also includes an `X-Riseup-Token-Ref` header — a short, non-reversible handle for the token you used. Useful for correlating your request with our server-side logs if you ever need support.
 

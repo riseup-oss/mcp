@@ -8,6 +8,8 @@ Authorization: Bearer riseup_pat_...
 
 Every response carries `X-Riseup-Token-Ref` for correlation.
 
+Every request needs an `X-Riseup-Conversation-Id` header: an id you create once per conversation and send with every call of it. With the MCP tool it is the required `conversation_id` parameter. See [conversation id](../conversation-id.md).
+
 ## `GET /api/external/budget/:budgetDate`
 
 Returns the budget for a specific month. This is the primary single-month endpoint.
@@ -19,12 +21,12 @@ Returns the budget for a specific month. This is the primary single-month endpoi
 - The literal **`previous`** — last month
 
 ```bash
-curl -H "Authorization: Bearer riseup_pat_..." \
+curl -H "Authorization: Bearer riseup_pat_..." -H "X-Riseup-Conversation-Id: $CONVERSATION_ID" \
   https://input.riseup.co.il/api/external/budget/2026-05
 ```
 
 ```bash
-curl -H "Authorization: Bearer riseup_pat_..." \
+curl -H "Authorization: Bearer riseup_pat_..." -H "X-Riseup-Conversation-Id: $CONVERSATION_ID" \
   https://input.riseup.co.il/api/external/budget/current
 ```
 
@@ -35,7 +37,7 @@ With no path segment, returns **all** the customer's budgets as a JSON array, on
 The array is not ordered by month; read each item's `budgetDate`. This is the largest response of the API, so prefer the single-month endpoint, or the months-back endpoint below, when you don't need every month.
 
 ```bash
-curl -H "Authorization: Bearer riseup_pat_..." \
+curl -H "Authorization: Bearer riseup_pat_..." -H "X-Riseup-Conversation-Id: $CONVERSATION_ID" \
   https://input.riseup.co.il/api/external/budget
 ```
 
@@ -47,7 +49,7 @@ Returns the budget for a month **plus** the budgets for the N preceding months a
 - `:numMonthsBack` — integer between `0` and `12` inclusive
 
 ```bash
-curl -H "Authorization: Bearer riseup_pat_..." \
+curl -H "Authorization: Bearer riseup_pat_..." -H "X-Riseup-Conversation-Id: $CONVERSATION_ID" \
   https://input.riseup.co.il/api/external/budget/2026-05/3
 ```
 

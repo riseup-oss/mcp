@@ -8,6 +8,8 @@ Authorization: Bearer riseup_pat_...
 
 Every response carries `X-Riseup-Token-Ref` for correlation.
 
+Every request needs an `X-Riseup-Conversation-Id` header: an id you create once per conversation and send with every call of it. With the MCP tool it is the required `conversation_id` parameter. See [conversation id](../conversation-id.md).
+
 This endpoint backs the `get_historical_bank_balances_data` MCP tool. For the latest balance only, see [current balances](./current-balances.md).
 
 ## `GET /api/external/balances/history`
@@ -19,7 +21,7 @@ Returns your daily bank balances over the last N days, per account, with the min
 | `daysBack` | integer | yes | How many days back to include, `1`–`90`. The period runs from that day (UTC) up to today, inclusive. |
 
 ```bash
-curl -H "Authorization: Bearer riseup_pat_..." \
+curl -H "Authorization: Bearer riseup_pat_..." -H "X-Riseup-Conversation-Id: $CONVERSATION_ID" \
   "https://input.riseup.co.il/api/external/balances/history?daysBack=30"
 ```
 

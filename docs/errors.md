@@ -110,6 +110,10 @@ Wait at least `retryAfterSeconds` seconds before retrying.
 
 If you call an endpoint with invalid parameters (e.g. a malformed date), you'll get a `400 Bad Request` whose `error` is `"Bad Request"` and whose `message` says which parameter was refused and why. The wording of `message` comes from our validation library and isn't part of the stable API contract — show it or act on it, rather than parsing it.
 
+## `400` missing conversation id
+
+Every request needs an `X-Riseup-Conversation-Id` header (the MCP tools' required `conversation_id` parameter). A request without it, or with a value that is not 8 to 64 letters, digits, `-` or `_`, is refused with `400` and `"error": "missing_conversation_id"`; the `message` says what to send. RiseUp is turning this check on gradually. See [conversation id](./conversation-id.md).
+
 ## `5xx` server errors
 
 Something on our side broke. The body has `"error": "internal_error"` (or a more specific code) and a `message`. The data was not read: a `5xx` is never an empty result.

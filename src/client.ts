@@ -1,9 +1,16 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
+
 const DEFAULT_API_BASE = 'https://input.riseup.co.il';
 const TOKENS_URL = 'https://input.riseup.co.il/developer/tokens';
 const PAT_PREFIX = 'riseup_pat_';
 const TRUSTED_HOST_ROOT = 'riseup.co.il';
 const TRUSTED_HOST_SUFFIX = `.${TRUSTED_HOST_ROOT}`;
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '::1']);
+
+// The conversation id of the tool call being handled (see tools/conversation-id.ts): every API request made while
+// handling it carries the id in this header.
+export const CONVERSATION_ID_HEADER = 'X-Riseup-Conversation-Id';
+export const conversationContext = new AsyncLocalStorage<string>();
 
 // loadConfigFromEnv() is called on every tool invocation. Track which untrusted
 // hosts we've already warned about so the stderr line is emitted once per host
@@ -108,6 +115,7 @@ async function _request<T>(
   init: { method: 'GET' | 'POST', body?: string, headers?: Record<string, string>, emptyBodyIsNull?: boolean },
 ): Promise<T> {
   const url = `${config.apiBase}${path}`;
+  const conversationId = conversationContext.getStore();
   let response: Response;
   try {
     response = await fetch(url, {
@@ -115,6 +123,7 @@ async function _request<T>(
       headers: {
         Authorization: `Bearer ${config.pat}`,
         Accept: 'application/json',
+        ...(conversationId ? { [CONVERSATION_ID_HEADER]: conversationId } : {}),
         ...init.headers,
       },
       ...(init.body === undefined ? {} : { body: init.body }),

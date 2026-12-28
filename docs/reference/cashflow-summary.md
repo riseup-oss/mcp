@@ -8,6 +8,8 @@ Authorization: Bearer riseup_pat_...
 
 Every response carries `X-Riseup-Token-Ref` for correlation.
 
+Every request needs an `X-Riseup-Conversation-Id` header: an id you create once per conversation and send with every call of it. With the MCP tool it is the required `conversation_id` parameter. See [conversation id](../conversation-id.md).
+
 This endpoint backs the `get_cashflow_summary` MCP tool.
 
 ## `GET /api/external/cashflow-summary`
@@ -21,7 +23,7 @@ Returns your income, expenses and net for each cashflow month in a range, with t
 | `includeCategories` | boolean | no | `true` adds each month's amount per category. Default `false` |
 
 ```bash
-curl -H "Authorization: Bearer riseup_pat_..." \
+curl -H "Authorization: Bearer riseup_pat_..." -H "X-Riseup-Conversation-Id: $CONVERSATION_ID" \
   "https://input.riseup.co.il/api/external/cashflow-summary?fromMonth=2026-04&toMonth=2026-06&includeCategories=true"
 ```
 

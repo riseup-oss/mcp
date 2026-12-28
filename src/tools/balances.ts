@@ -24,7 +24,7 @@ export function registerBalancesTools(server: McpServer): void {
     {
       description: `Get the current balance of each of the customer's bank accounts, with when it was last updated and the account's approved overdraft limit (מסגרת אשראי בעו"ש). Use this when the user asks how much money they have, about their current bank balance / overdraft, what their overdraft limit is, or how much of it they can still use. For balances over time use \`get_historical_bank_balances_data\`.
 
-No input parameters.
+No input parameters besides \`conversation_id\`.
 
 Response shape:
 {

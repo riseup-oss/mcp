@@ -8,6 +8,8 @@ Authorization: Bearer riseup_pat_...
 
 Every response carries `X-Riseup-Token-Ref` for correlation.
 
+Every request needs an `X-Riseup-Conversation-Id` header: an id you create once per conversation and send with every call of it. With the MCP tool it is the required `conversation_id` parameter. See [conversation id](../conversation-id.md).
+
 This endpoint backs the `get_future_bank_balances_prediction` MCP tool. For the current balances, see [current balances](./current-balances.md).
 
 ## `GET /api/external/future-balances`
@@ -24,7 +26,7 @@ Variable expenses that haven't happened yet (e.g. future grocery shopping) are n
 | `futureDateForPrediction` | string | yes | `YYYY-MM-DD`. From today until the end of your next cashflow month. |
 
 ```bash
-curl -H "Authorization: Bearer riseup_pat_..." \
+curl -H "Authorization: Bearer riseup_pat_..." -H "X-Riseup-Conversation-Id: $CONVERSATION_ID" \
   "https://input.riseup.co.il/api/external/future-balances?futureDateForPrediction=2026-11-15"
 ```
 

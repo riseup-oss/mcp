@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Every tool now takes a required `conversation_id` parameter**: an id the AI
+  app creates once per conversation with the user (a random UUID is best; 8 to
+  64 letters, digits, `-` or `_`) and sends unchanged in every RiseUp tool call
+  of that conversation. A call without it is refused with an error that says it
+  is needed. The tools send it to the API in the `X-Riseup-Conversation-Id`
+  header, which every `/api/external/*` request now needs: a request without it
+  is refused with `400` `missing_conversation_id` (RiseUp is turning this check
+  on gradually). See [conversation id](./docs/conversation-id.md).
+
 - Errors can no longer be mistaken for "no data". Every error response of the API
   is now a JSON object with an `error` field (a short code) and a `message` that
   says what the problem was; a `401` and a bare `403` used to have no body. A

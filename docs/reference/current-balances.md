@@ -8,6 +8,8 @@ Authorization: Bearer riseup_pat_...
 
 Every response carries `X-Riseup-Token-Ref` for correlation.
 
+Every request needs an `X-Riseup-Conversation-Id` header: an id you create once per conversation and send with every call of it. With the MCP tool it is the required `conversation_id` parameter. See [conversation id](../conversation-id.md).
+
 This endpoint backs the `get_current_bank_balances_data` MCP tool. For balances over time, see [historical balances](./historical-balances.md).
 
 ## `GET /api/external/balances/current`
@@ -15,7 +17,7 @@ This endpoint backs the `get_current_bank_balances_data` MCP tool. For balances 
 Returns the current balance of each of your bank accounts, with its approved overdraft limit (מסגרת אשראי בעו"ש) when known. No parameters.
 
 ```bash
-curl -H "Authorization: Bearer riseup_pat_..." \
+curl -H "Authorization: Bearer riseup_pat_..." -H "X-Riseup-Conversation-Id: $CONVERSATION_ID" \
   https://input.riseup.co.il/api/external/balances/current
 ```
 

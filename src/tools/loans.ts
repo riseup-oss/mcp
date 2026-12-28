@@ -12,7 +12,7 @@ export function registerLoansTool(server: McpServer): void {
     {
       description: `Get the customer's loans (הלוואות) and overdraft frameworks from RiseUp: the amount left to pay, the original amount, interest rate and linkage, start / end dates and, for some banks, the next payment. Use this when the user asks about their loans or debts to the bank.
 
-No input parameters. The data is from the customer's latest Open Banking scrape (usually daily), not real-time. If fetching from a bank fails, its last fetched loans are kept — createdAt tells when each loan was fetched.
+No input parameters besides \`conversation_id\`. The data is from the customer's latest Open Banking scrape (usually daily), not real-time. If fetching from a bank fails, its last fetched loans are kept — createdAt tells when each loan was fetched.
 
 Each item has a type:
 - "LOAN" — a loan the customer took. It also covers credit from credit card companies connected to RiseUp: their loans and credit plans (e.g. הלוואה חוץ בנקאית, קרדיט בתשלומים שווים, חיוב חודשי קבוע).

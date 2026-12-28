@@ -8,6 +8,8 @@ Authorization: Bearer riseup_pat_...
 
 Every response carries `X-Riseup-Token-Ref` for correlation.
 
+Every request needs an `X-Riseup-Conversation-Id` header: an id you create once per conversation and send with every call of it. With the MCP tool it is the required `conversation_id` parameter. See [conversation id](../conversation-id.md).
+
 This endpoint backs the `get_riseup_context` MCP tool.
 
 ## `GET /api/external/riseup-context`
@@ -17,7 +19,7 @@ Returns RiseUp's context: RiseUp's own knowledge of how its cashflow works and h
 No parameters. The context is general RiseUp knowledge, the same for every customer. It holds none of your data, so by itself it doesn't answer a question about your own numbers — the other endpoints do.
 
 ```bash
-curl -H "Authorization: Bearer riseup_pat_..." \
+curl -H "Authorization: Bearer riseup_pat_..." -H "X-Riseup-Conversation-Id: $CONVERSATION_ID" \
   "https://input.riseup.co.il/api/external/riseup-context"
 ```
 
