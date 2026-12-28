@@ -8,6 +8,8 @@ Authorization: Bearer riseup_pat_...
 
 Every response carries `X-Riseup-Token-Ref` for correlation.
 
+Every request needs an `X-Riseup-Conversation-Id` header: an id you create once per conversation and send with every call of it. With the MCP tool it is the required `conversation_id` parameter. See [conversation id](../conversation-id.md).
+
 These endpoints back the `change_transactions_category`, `change_sequence_category`, `change_business_names_category` and `change_payment_app_addressees_category` MCP tools. **They are the only endpoints that change your data.** Each one does what you can do yourself in the RiseUp app when you move a transaction to another category. A token without `budget:write` can't call them.
 
 | Tool | Endpoint | What it changes |
@@ -102,7 +104,7 @@ Supported: variable (non-fixed) expense transactions that count in the cashflow.
 Refused: income transactions; fixed (recurring) transactions (use `change-sequence-category`); excluded transactions (include them in the cashflow first, in the RiseUp app).
 
 ```bash
-curl -X POST -H "Authorization: Bearer riseup_pat_..." -H "Content-Type: application/json" \
+curl -X POST -H "Authorization: Bearer riseup_pat_..." -H "X-Riseup-Conversation-Id: $CONVERSATION_ID" -H "Content-Type: application/json" \
   -d '{"transaction_ids":["<transactionId>"],"category":"רכב"}' \
   "https://input.riseup.co.il/api/external/actions/change-transactions-category"
 ```

@@ -9,7 +9,7 @@ export const LATEST_VERSION_DESCRIPTION = `Get the id of the customer's latest v
 
 Use it to tell whether the customer's data may have changed since you last read it. After a category change (the change_*_category tools), note the version id before the change; a higher id means a newer version has completed, not that the change is in it: a version that was already running when the change was saved completes without it. So read the data again and check that the change is there. If it isn't, it was still saved: do not send it again; wait for the next version or tell the user it will show soon. It is fast and returns no customer data.
 
-No input parameters.
+No input parameters besides \`conversation_id\`.
 
 Response shape:
 {

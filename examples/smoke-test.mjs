@@ -12,6 +12,7 @@
 
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+import { randomUUID } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -114,7 +115,8 @@ let toolResult;
 try {
   toolResult = await client.callTool({
     name: 'get_budget',
-    arguments: { date: args.date },
+    // One id per conversation, the same in every tool call of it (see docs/conversation-id.md)
+    arguments: { date: args.date, conversation_id: randomUUID() },
   });
 } catch (e) {
   console.error(`get_budget threw: ${e.message ?? e}`);

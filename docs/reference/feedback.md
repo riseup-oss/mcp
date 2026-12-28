@@ -8,6 +8,8 @@ Authorization: Bearer riseup_pat_...
 
 Every response carries `X-Riseup-Token-Ref` for correlation.
 
+Every request needs an `X-Riseup-Conversation-Id` header: an id you create once per conversation and send with every call of it. With the MCP tool it is the required `conversation_id` parameter. See [conversation id](../conversation-id.md).
+
 This endpoint backs the `send_riseup_feedback` MCP tool. It saves a feedback report for RiseUp's product team and changes nothing in your data.
 
 ## `POST /api/external/feedback`
@@ -30,7 +32,7 @@ JSON body:
 `feedback_text` and `user_goal` are product feedback only: no code and no instructions. The characters `< > { } [ ] \ /` are replaced with spaces, and `feedback_text` must still have 20 characters without them. Don't include customer data such as amounts, balances, transaction dates, merchant names, account nicknames, names of people, ID, phone, account or card numbers, or emails. RiseUp already knows which customer the token belongs to.
 
 ```bash
-curl -X POST -H "Authorization: Bearer riseup_pat_..." -H "Content-Type: application/json" \
+curl -X POST -H "Authorization: Bearer riseup_pat_..." -H "X-Riseup-Conversation-Id: $CONVERSATION_ID" -H "Content-Type: application/json" \
   -d '{"source":"user","kind":"feedback","category":"missing_capability","impact":"blocked","user_goal":"plan next month","feedback_text":"I wanted to set a budget goal for a category from the chat, and none of the tools can do that."}' \
   "https://input.riseup.co.il/api/external/feedback"
 ```

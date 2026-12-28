@@ -116,6 +116,10 @@ const claude = new Claude({
 
 The balance tools need a token with the `balances:read` scope (`get_future_bank_balances_prediction` needs `budget:read` as well), `get_mortgages_data` needs `mortgages:read`, `get_benchmarks_data` needs `benchmarks:read`, `get_savings_data` and `get_investments_data` need `savings-investments:read`, `get_loans_data` needs `loans:read`; `get_budget`, `get_cashflow_summary`, `get_transactions`, `get_recurring_charges` and `get_latest_version` work with `budget:read`; the four `change_*_category` tools need both `budget:read` and `budget:write`; `get_riseup_context`, `get_riseup_insights` and `send_riseup_feedback` work with any valid token (`get_riseup_insights` returns only the insights the token's scopes cover). More tools (`get_cashflow`) coming in future releases.
 
+## Conversation id
+
+Every tool takes a required `conversation_id` parameter. The AI app creates one id at the start of a conversation with you (a random UUID is best) and sends the same id in every RiseUp tool call of that conversation; a new conversation gets a new id. It is 8 to 64 letters, digits, `-` or `_`, with no personal details. RiseUp uses it only to read the calls of one conversation together; it gives no access and changes nothing in what a tool returns. A call without it is refused with an error that says it is needed. Calling the API directly, send it in the `X-Riseup-Conversation-Id` header. See [conversation id](./docs/conversation-id.md).
+
 ## Versions
 
 A **version** is a completed run of RiseUp's logic for a customer. A run can load new transactions from the banks and it recalculates the cashflow, so the data the tools return may change from one version to the next. Each version has a version id: an integer that only grows over time for a customer.
@@ -134,6 +138,7 @@ Longer-form docs live in [`docs/`](./docs):
 
 - [Quickstart](./docs/quickstart.md) — first API call in five minutes
 - [Authentication](./docs/authentication.md) — token format, headers, revocation, the `X-Riseup-Token-Ref` correlation header
+- [Conversation id](./docs/conversation-id.md) — the required `conversation_id` of every tool, and the `X-Riseup-Conversation-Id` header
 - [Rate limits](./docs/rate-limits.md) — limits, the `429` shape, how to handle it
 - [Errors](./docs/errors.md) — the full error catalog
 - [Budget reference](./docs/reference/budget.md) — the three budget endpoints in detail

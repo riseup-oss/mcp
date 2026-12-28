@@ -8,6 +8,8 @@ Authorization: Bearer riseup_pat_...
 
 Every response carries `X-Riseup-Token-Ref` for correlation.
 
+Every request needs an `X-Riseup-Conversation-Id` header: an id you create once per conversation and send with every call of it. With the MCP tool it is the required `conversation_id` parameter. See [conversation id](../conversation-id.md).
+
 This endpoint backs the `get_recurring_charges` MCP tool.
 
 ## `GET /api/external/recurring-charges`
@@ -22,7 +24,7 @@ No parameters.
 - **The change in amount is measured over the last 6 months**, or as close to 6 months as the charge's own period allows without going further back. A monthly charge is compared with the charge of 6 months ago, a bi-monthly one with the charge 3 charges (6 months) ago, a charge every 4 months with the previous one (4 months ago). The comparison is always with the earliest charge of the last 6 months, so a charge that is newer, or that skipped some months, is compared with a later one.
 
 ```bash
-curl -H "Authorization: Bearer riseup_pat_..." \
+curl -H "Authorization: Bearer riseup_pat_..." -H "X-Riseup-Conversation-Id: $CONVERSATION_ID" \
   https://input.riseup.co.il/api/external/recurring-charges
 ```
 

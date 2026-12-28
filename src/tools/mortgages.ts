@@ -12,7 +12,7 @@ export function registerMortgagesTool(server: McpServer): void {
     {
       description: `Get the customer's mortgage data from RiseUp: remaining balance, remaining interest and principal, monthly payment, the individual mortgage parts (tracks), how much the customer actually paid toward the mortgage in their cashflow, and how much they could save with RiseUp's mortgage product. Use this when the user asks about their mortgage.
 
-No input parameters. Mortgage payments in the cashflow are summed over the customer's previous (last complete) cashflow month.
+No input parameters besides \`conversation_id\`. Mortgage payments in the cashflow are summed over the customer's previous (last complete) cashflow month.
 
 Response shape:
 {

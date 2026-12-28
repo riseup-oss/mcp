@@ -8,6 +8,8 @@ Authorization: Bearer riseup_pat_...
 
 Every response carries `X-Riseup-Token-Ref` for correlation.
 
+Every request needs an `X-Riseup-Conversation-Id` header: an id you create once per conversation and send with every call of it. With the MCP tool it is the required `conversation_id` parameter. See [conversation id](../conversation-id.md).
+
 This endpoint backs the `get_transactions` MCP tool.
 
 ## `GET /api/external/transactions`
@@ -28,19 +30,19 @@ A call with `cashflowMonth` or `transactionDate` covers one cashflow month or on
 | `fetchedAtTo` | string | no | Return only transactions RiseUp loaded at or before this time (`fetchedAt <= fetchedAtTo`). Same format and rejected forms as `fetchedAtFrom`, e.g. `2026-12-15 23:59:59.999`. Not a transaction-date range. Not enough on its own: send it with `fetchedAtFrom`, `cashflowMonth` or `transactionDate`. |
 
 ```bash
-curl -H "Authorization: Bearer riseup_pat_..." \
+curl -H "Authorization: Bearer riseup_pat_..." -H "X-Riseup-Conversation-Id: $CONVERSATION_ID" \
   "https://input.riseup.co.il/api/external/transactions?cashflowMonth=2026-06"
 ```
 
 ```bash
 # The 5 most recent restaurant transactions in June
-curl -H "Authorization: Bearer riseup_pat_..." \
+curl -H "Authorization: Bearer riseup_pat_..." -H "X-Riseup-Conversation-Id: $CONVERSATION_ID" \
   "https://input.riseup.co.il/api/external/transactions?cashflowMonth=2026-06&businessName=restaurant&maxTransactions=5"
 ```
 
 ```bash
 # What's new: transactions RiseUp loaded since 15 December 2026, 08:30 Israel time
-curl -G -H "Authorization: Bearer riseup_pat_..." \
+curl -G -H "Authorization: Bearer riseup_pat_..." -H "X-Riseup-Conversation-Id: $CONVERSATION_ID" \
   "https://input.riseup.co.il/api/external/transactions" \
   --data-urlencode "fetchedAtFrom=2026-12-15 08:30:00.000"
 ```

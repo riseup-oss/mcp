@@ -16,7 +16,7 @@ export function registerSavingsInvestmentsTools(server: McpServer): void {
     {
       description: `Get the customer's bank savings (deposits and savings plans — פיקדונות ותוכניות חיסכון) from RiseUp: the current balance, interest rates, linkage, start / end dates, when the money can be withdrawn, and the amount expected at the end. Use this when the user asks about their savings or deposits.
 
-No input parameters. The data is from the customer's latest Open Banking scrape (usually daily), not real-time. If fetching a bank's savings fails, its last fetched savings are kept — createdAt tells when each saving was fetched.
+No input parameters besides \`conversation_id\`. The data is from the customer's latest Open Banking scrape (usually daily), not real-time. If fetching a bank's savings fails, its last fetched savings are kept — createdAt tells when each saving was fetched.
 
 It includes only the savings RiseUp has access to — deposits and savings plans at the banks the customer connected to RiseUp. The customer may have other savings elsewhere, e.g. at banks not connected to RiseUp, or long-term savings like קרן השתלמות, קופת גמל, פוליסת חיסכון or חיסכון לכל ילד. When answering about savings, tell the customer the answer covers only the savings RiseUp sees, and that they may have more in other places.
 
@@ -66,7 +66,7 @@ Rates are percentages per year, rounded to 2 decimals. An absent field means the
     {
       description: `Get the customer's investments (securities accounts — תיקי ניירות ערך) from RiseUp: each securities account with its holdings (stocks, funds, index trackers, bonds) — units, average buying price and current value. Use this when the user asks about their investments, stocks, funds or securities portfolio.
 
-No input parameters. The data is from the customer's latest Open Banking scrape (usually daily), not real-time. If fetching a bank's securities fails, its last fetched investments are kept — createdAt tells when each account was fetched.
+No input parameters besides \`conversation_id\`. The data is from the customer's latest Open Banking scrape (usually daily), not real-time. If fetching a bank's securities fails, its last fetched investments are kept — createdAt tells when each account was fetched.
 
 It includes only the investments RiseUp has access to — securities accounts at the banks the customer connected to RiseUp. The customer may have other investments elsewhere, e.g. at banks not connected to RiseUp, investment houses or brokers (בתי השקעות, ברוקרים), or long-term savings like קופת גמל להשקעה or קרן השתלמות. When answering about investments, tell the customer the answer covers only the investments RiseUp sees, and that they may have more in other places.
 

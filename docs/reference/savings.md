@@ -8,6 +8,8 @@ Authorization: Bearer riseup_pat_...
 
 Every response carries `X-Riseup-Token-Ref` for correlation.
 
+Every request needs an `X-Riseup-Conversation-Id` header: an id you create once per conversation and send with every call of it. With the MCP tool it is the required `conversation_id` parameter. See [conversation id](../conversation-id.md).
+
 This endpoint backs the `get_savings_data` MCP tool. The same scope also covers the [investments endpoint](./investments.md).
 
 ## `GET /api/external/savings`
@@ -19,7 +21,7 @@ No parameters. The data comes from your latest Open Banking scrape (usually dail
 It includes only the savings RiseUp has access to — deposits and savings plans at the banks you connected to RiseUp. You may have other savings elsewhere, e.g. at banks not connected to RiseUp, or long-term savings like קרן השתלמות, קופת גמל, פוליסת חיסכון or חיסכון לכל ילד. Answers built on this data should say they cover only the savings RiseUp sees.
 
 ```bash
-curl -H "Authorization: Bearer riseup_pat_..." \
+curl -H "Authorization: Bearer riseup_pat_..." -H "X-Riseup-Conversation-Id: $CONVERSATION_ID" \
   https://input.riseup.co.il/api/external/savings
 ```
 

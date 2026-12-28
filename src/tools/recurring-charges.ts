@@ -6,7 +6,7 @@ export const RECURRING_CHARGES_DESCRIPTION = `Get the customer's recurring charg
 
 When to call: when you want to understand the customer's recurring charges, e.g. to examine them for possible improvements — a charge whose price went up, a subscription worth cancelling or renegotiating, an expensive insurance or communication plan, two charges for the same service. One call returns all of them, so prefer it over building the list yourself from get_budget or get_transactions; use get_transactions (with businessName) when you need a charge's individual transactions.
 
-No input parameters.
+No input parameters besides \`conversation_id\`.
 
 History and time range:
 - The history of a charge is all of its charges that RiseUp knows: every transaction RiseUp recognized as part of it, however old. RiseUp usually has transactions from some months before the customer joined, so a charge that started earlier than that shows only the part RiseUp has.

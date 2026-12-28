@@ -8,6 +8,8 @@ Authorization: Bearer riseup_pat_...
 
 Every response carries `X-Riseup-Token-Ref` for correlation.
 
+Every request needs an `X-Riseup-Conversation-Id` header: an id you create once per conversation and send with every call of it. With the MCP tool it is the required `conversation_id` parameter. See [conversation id](../conversation-id.md).
+
 This endpoint backs the `get_mortgages_data` MCP tool.
 
 ## `GET /api/external/mortgages`
@@ -17,7 +19,7 @@ Returns your mortgage details as RiseUp knows them, how much you paid toward you
 No parameters. Mortgage payments are summed over your **previous** cashflow month — the last complete one. Cashflow months follow your cashflow start day, so they don't always match calendar months.
 
 ```bash
-curl -H "Authorization: Bearer riseup_pat_..." \
+curl -H "Authorization: Bearer riseup_pat_..." -H "X-Riseup-Conversation-Id: $CONVERSATION_ID" \
   https://input.riseup.co.il/api/external/mortgages
 ```
 

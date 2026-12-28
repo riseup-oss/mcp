@@ -8,6 +8,8 @@ Authorization: Bearer riseup_pat_...
 
 Every response carries `X-Riseup-Token-Ref` for correlation.
 
+Every request needs an `X-Riseup-Conversation-Id` header: an id you create once per conversation and send with every call of it. With the MCP tool it is the required `conversation_id` parameter. See [conversation id](../conversation-id.md).
+
 This endpoint backs the `get_riseup_insights` MCP tool.
 
 ## `GET /api/external/riseup-insights`
@@ -19,7 +21,7 @@ Returns RiseUp's insights for you: short texts RiseUp wrote about your current f
 | `maxInsights` | integer | no | The most insights to return, 1 to 10. Default 3. |
 
 ```bash
-curl -H "Authorization: Bearer riseup_pat_..." \
+curl -H "Authorization: Bearer riseup_pat_..." -H "X-Riseup-Conversation-Id: $CONVERSATION_ID" \
   "https://input.riseup.co.il/api/external/riseup-insights?maxInsights=3"
 ```
 
