@@ -45,6 +45,51 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   after the current one can be requested by its `YYYY-MM`. If reading the plan
   fails, the whole call fails with an error; a budget is never returned with part
   of these fields because of a problem.
+- The tools list is now built for the token's customer. A business customer gets the new
+  tool `get_future_bank_balances_prediction_for_business_customers` (`balances:read` +
+  `budget:read`) and not `get_future_bank_balances_prediction`; every other customer's
+  list is unchanged. Both tools' descriptions tell the AI app that a customer has only one
+  of the two and to call only the one in its tools list, and the API refuses a call to
+  the other one with a `409` whose message names the tool to call. The server asks
+  `GET /api/external/connection` once, when it starts (any valid token), so a change shows the next time
+  the AI app starts the server. When it gets no answer within 5 seconds, or the API
+  fails, it lists both prediction tools; with a token the API rejects, or an API that
+  doesn't have the check, it gives the regular list.
+
+  The new tool takes the incomes, expenses and VAT payments the business expects until
+  the prediction date and RiseUp doesn't predict (`expectedIncomes`, `expectedExpenses`,
+  `expectedVatPayments`: lists of `expectedDate`, `expectedAmount`, `label`,
+  `accountNumber`, `sourceType`):
+  - `accountNumber` is a string of exactly 3 digits: the last 3 digits of the bank
+    account (`sourceType` `checkingAccount`) or of the credit card (`creditCard`) the
+    transaction goes through. RiseUp matches them to your accounts and adds each
+    transaction to the prediction of its bank account, or of the bank account its credit
+    card is billed in. The call fails, with a message that names the item, when an item
+    matches no account or more than one.
+  - For a credit card `expectedDate` is the date the card is charged: RiseUp bills it in
+    the bank on the card's next billing day, and lists it apart, not counted
+    (`expectedTransactionsBilledAfterFuturePredictionDate`), when that day is after the
+    prediction date.
+  - In a `label` the characters `< > { } [ ] \ /` are replaced with spaces.
+  - The answer marks each predicted item with a `type` (`prediction` for RiseUp's own, or
+    `expected_incomes`, `expected_expenses`, `expected_vat_payments`), and has per account
+    the total of each added type (`amountAddedExpectedIncomesUntilFuturePredictionDate`,
+    `amountAddedExpectedExpensesUntilFuturePredictionDate`,
+    `amountAddedExpectedVatPaymentsUntilFuturePredictionDate`), `expectedTransactionsUsed`
+    and `totalFuturePredictedBalance` over all the accounts. It has no account or card
+    number.
+  - RiseUp uses the expected transactions for that answer only and saves none of them.
+  - When there is no prediction to add them to (rolling credit on a credit card, or no
+    bank account with an up-to-date balance) the call fails with a `409` that says why,
+    instead of an empty list.
+
+  Its description tells the AI app to collect them from external systems and from the
+  user, to remove what RiseUp already predicts (with `get_budget`) and to get the user's
+  approval of the final lists before the call. Backed by
+  `POST /api/external/future-balances-for-business-customers`; see the
+  [future balances reference](./docs/reference/future-balances.md).
+  `get_riseup_context` returns the business customers' own text to a business customer.
+
 - New tool `get_riseup_insights` (works with any valid token). Each insight is
   returned only when the token has all the scopes that insight needs, so a token
   with fewer scopes gets fewer insights. It returns RiseUp's insights for the customer as `{ insights }`: short

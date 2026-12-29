@@ -3,7 +3,8 @@ import { type RiseupClientConfig } from '../src/client.js';
 import { fetchMortgagesData } from '../src/tools/mortgages.js';
 import { fetchCurrentBankBalances, fetchHistoricalBankBalances } from '../src/tools/balances.js';
 import { fetchBenchmarks } from '../src/tools/benchmarks.js';
-import { fetchFutureBankBalancesPrediction } from '../src/tools/future-balances.js';
+import { fetchBusinessFutureBankBalancesPrediction, fetchFutureBankBalancesPrediction } from '../src/tools/future-balances.js';
+import { isBusinessCustomer } from '../src/business-customer.js';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { fetchInvestmentsData, fetchSavingsData, registerSavingsInvestmentsTools } from '../src/tools/savings-investments.js';
 import { fetchLoansData, registerLoansTool } from '../src/tools/loans.js';
@@ -132,6 +133,100 @@ describe('fetchFutureBankBalancesPrediction', () => {
     expect(fetchSpy.mock.calls[0]?.[0]).toBe(
       'http://localhost:3000/api/external/future-balances?futureDateForPrediction=2026-11-20',
     );
+  });
+});
+
+describe('fetchBusinessFutureBankBalancesPrediction', () => {
+  it('posts the date and the expected transactions as given to /api/external/future-balances-for-business-customers', async () => {
+    const fetchSpy = mockFetch({ accounts: [], totalFuturePredictedBalance: null });
+    const input = {
+      futureDateForPrediction: '2026-11-20',
+      expectedIncomes: [{ expectedDate: '2026-11-10', expectedAmount: 5000, label: 'Customer A', accountNumber: '580', sourceType: 'creditCard' as const }],
+      expectedVatPayments: [],
+    };
+    await expect(fetchBusinessFutureBankBalancesPrediction(input, CONFIG)).resolves.toEqual({ accounts: [], totalFuturePredictedBalance: null });
+    expect(fetchSpy).toHaveBeenCalledWith(
+      'http://localhost:3000/api/external/future-balances-for-business-customers',
+      expect.objectContaining({ method: 'POST', body: JSON.stringify(input) }),
+    );
+  });
+});
+
+describe('a failed business prediction', () => {
+  // What the RiseUp API answers when it fails the call: always an `error` code and a `message` that says why
+  it.each([
+    [400, 'request_refused', 'The account number \'111\' of item 1 of the expected incomes matches more than one of the customer\'s bank accounts. Nothing was predicted.'],
+    [400, 'request_refused', 'RiseUp doesn\'t know the billing day of the credit card of item 2 of the expected vat payments: it has no billed transactions. Nothing was predicted.'],
+    [409, 'request_refused', 'There is no future balance prediction for this customer: it is not supported for a customer with rolling credit on a credit card. The expected transactions were not used.'],
+    [400, 'Bad Request', '"expectedIncomes[0].accountNumber" must be a string of exactly 3 digits'],
+  ])('answers a %i with an error field that says why', async (status, code, message) => {
+    jest.spyOn(globalThis, 'fetch').mockResolvedValueOnce(new Response(JSON.stringify({ error: code, message }), { status }));
+    const error = await fetchBusinessFutureBankBalancesPrediction({ futureDateForPrediction: '2026-11-20', expectedIncomes: [] }, CONFIG).catch((e: unknown) => e);
+    const result = errorToolResult(error);
+    expect(result.isError).toBe(true);
+    expect(JSON.parse(result.content[0].text)).toEqual({ error: message, code, status });
+  });
+});
+
+describe('isBusinessCustomer', () => {
+  const ENV_KEYS = ['RISEUP_PAT', 'RISEUP_API_BASE'] as const;
+  const savedEnv = Object.fromEntries(ENV_KEYS.map(key => [key, process.env[key]]));
+
+  beforeEach(() => {
+    process.env.RISEUP_PAT = VALID_TOKEN;
+    process.env.RISEUP_API_BASE = CONFIG.apiBase;
+  });
+
+  afterAll(() => {
+    ENV_KEYS.forEach(key => {
+      if (savedEnv[key] === undefined) {
+        delete process.env[key];
+      } else {
+        process.env[key] = savedEnv[key];
+      }
+    });
+  });
+
+  it('asks /api/external/connection and is true only when the API says so', async () => {
+    const fetchSpy = mockFetch({ status: 'active', isBusinessCustomer: true });
+    await expect(isBusinessCustomer()).resolves.toBe(true);
+    expect(fetchSpy.mock.calls[0]?.[0]).toBe('http://localhost:3000/api/external/connection');
+    mockFetch({ status: 'active', isBusinessCustomer: false });
+    await expect(isBusinessCustomer()).resolves.toBe(false);
+    mockFetch({ status: 'active' });
+    await expect(isBusinessCustomer()).resolves.toBe(false);
+  });
+
+  it.each([401, 403, 404])('is false when the API refuses the question (%d): a rejected token, an API without the check', async status => {
+    jest.spyOn(globalThis, 'fetch').mockResolvedValueOnce(new Response('{}', { status }));
+    await expect(isBusinessCustomer()).resolves.toBe(false);
+  });
+
+  it('is undefined when it can\'t be known: an API that fails or doesn\'t answer', async () => {
+    jest.spyOn(globalThis, 'fetch').mockResolvedValueOnce(new Response('{}', { status: 503 }));
+    await expect(isBusinessCustomer()).resolves.toBeUndefined();
+    jest.spyOn(globalThis, 'fetch').mockRejectedValueOnce(new Error('network down'));
+    await expect(isBusinessCustomer()).resolves.toBeUndefined();
+  });
+
+  it('gives the request a timeout that aborts it, and is undefined when it is aborted', async () => {
+    // A request that never answers: it ends only when its signal aborts it
+    const fetchSpy = jest.spyOn(globalThis, 'fetch').mockImplementationOnce((_url, init) => new Promise((_resolve, reject) => {
+      if (init?.signal?.aborted) {
+        reject(init.signal.reason);
+      }
+    }));
+    const timeoutSpy = jest.spyOn(AbortSignal, 'timeout').mockReturnValueOnce(AbortSignal.abort());
+    await expect(isBusinessCustomer()).resolves.toBeUndefined();
+    expect(timeoutSpy).toHaveBeenCalledWith(5000);
+    expect((fetchSpy.mock.calls[0]?.[1] as RequestInit).signal?.aborted).toBe(true);
+  });
+
+  it('is undefined without a token, and asks nothing', async () => {
+    delete process.env.RISEUP_PAT;
+    const fetchSpy = jest.spyOn(globalThis, 'fetch');
+    await expect(isBusinessCustomer()).resolves.toBeUndefined();
+    expect(fetchSpy).not.toHaveBeenCalled();
   });
 });
 

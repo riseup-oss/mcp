@@ -213,9 +213,26 @@ describe('send_riseup_feedback tool handler', () => {
 });
 
 describe('send_riseup_feedback tool_name', () => {
-  it('lists every tool the server registers, itself included', () => {
+  function registeredTools(isBusinessCustomer: boolean | undefined): string[] {
     const registered: string[] = [];
-    registerAllTools({ registerTool: (name: string) => { registered.push(name); } } as unknown as McpServer);
-    expect([...FEEDBACK_TOOL_NAMES].sort()).toEqual(registered.sort());
+    registerAllTools({ registerTool: (name: string) => { registered.push(name); } } as unknown as McpServer, isBusinessCustomer);
+    return registered;
+  }
+
+  it('lists every tool the server registers for a business customer or for any other customer, itself included', () => {
+    const registered = new Set([...registeredTools(false), ...registeredTools(true)]);
+    expect([...FEEDBACK_TOOL_NAMES].sort()).toEqual([...registered].sort());
+  });
+
+  it('a customer gets one prediction tool: a business customer its own, any other customer the other one', () => {
+    const [regular, business] = ['get_future_bank_balances_prediction', 'get_future_bank_balances_prediction_for_business_customers'];
+    const onlyIn = (tools: string[], others: string[]) => tools.filter(tool => !others.includes(tool));
+    expect(onlyIn(registeredTools(false), registeredTools(true))).toEqual([regular]);
+    expect(onlyIn(registeredTools(true), registeredTools(false))).toEqual([business]);
+    expect(registeredTools(true)).toHaveLength(registeredTools(false).length);
+  });
+
+  it('a customer whose kind is not known gets both prediction tools', () => {
+    expect([...registeredTools(undefined)].sort()).toEqual([...FEEDBACK_TOOL_NAMES].sort());
   });
 });
