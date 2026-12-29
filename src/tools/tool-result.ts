@@ -1,7 +1,7 @@
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { RiseupApiError } from '../client.js';
 
-type ToolResult = { isError?: boolean, content: { type: 'text', text: string }[] };
+export type ToolResult = { isError?: boolean, content: { type: 'text', text: string }[] };
 
 // MCP tool results are returned as pretty-printed JSON text — the shape every
 // RiseUp tool description documents.

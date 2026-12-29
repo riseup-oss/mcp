@@ -8,9 +8,9 @@ const TRUSTED_HOST_SUFFIX = `.${TRUSTED_HOST_ROOT}`;
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '::1']);
 
 // The conversation id of the tool call being handled (see tools/conversation-id.ts): every API request made while
-// handling it carries the id in this header.
+// handling it carries the id in this header. undefined: the call came without a valid id, and no header is sent.
 export const CONVERSATION_ID_HEADER = 'X-Riseup-Conversation-Id';
-export const conversationContext = new AsyncLocalStorage<string>();
+export const conversationContext = new AsyncLocalStorage<string | undefined>();
 
 // loadConfigFromEnv() is called on every tool invocation. Track which untrusted
 // hosts we've already warned about so the stderr line is emitted once per host

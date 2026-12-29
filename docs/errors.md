@@ -112,7 +112,7 @@ If you call an endpoint with invalid parameters (e.g. a malformed date), you'll 
 
 ## `400` missing conversation id
 
-Every request needs an `X-Riseup-Conversation-Id` header (the MCP tools' required `conversation_id` parameter). A request without it, or with a value that is not 8 to 64 letters, digits, `-` or `_`, is refused with `400` and `"error": "missing_conversation_id"`; the `message` says what to send. RiseUp is turning this check on gradually. See [conversation id](./conversation-id.md).
+Every request needs an `X-Riseup-Conversation-Id` header (the MCP tools' required `conversation_id` parameter). A request without it, or with a value that is not 8 to 64 letters, digits, `-` or `_`, is refused with `400` and `"error": "missing_conversation_id"`; the `message` says what to send. The MCP tools send a call without a valid `conversation_id` anyway, without the header, so they get this error only once the check is on for you. RiseUp is turning this check on gradually. See [conversation id](./conversation-id.md).
 
 ## `5xx` server errors
 
