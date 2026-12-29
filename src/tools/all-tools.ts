@@ -22,9 +22,9 @@ import { withConversationId } from './conversation-id.js';
 // customer the reverse, and a customer whose kind is not known (undefined, see isBusinessCustomer) both: the API refuses
 // a call to the one that is not theirs. The feedback tool's tool_name list must name all of them (checked in tests/feedback.test.ts).
 // A tool that fails answers with an `error` field (see errorToolResult), never with a bare exception text.
-// Every tool takes a required conversation_id (see withConversationId).
+// Every tool asks for a conversation_id (see withConversationId), which sees the results of failed calls too: they also get its reminder.
 export function registerAllTools(mcpServer: McpServer, isBusinessCustomer: boolean | undefined): void {
-  const server = withConversationId(withErrorResults(mcpServer));
+  const server = withErrorResults(withConversationId(mcpServer));
   registerRiseupContextTool(server);
   registerRiseupInsightsTool(server);
   registerBudgetTool(server);

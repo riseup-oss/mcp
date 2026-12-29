@@ -119,7 +119,7 @@ The balance tools need a token with the `balances:read` scope (`get_future_bank_
 
 ## Conversation id
 
-Every tool takes a required `conversation_id` parameter. The AI app creates one id at the start of a conversation with you (a random UUID is best) and sends the same id in every RiseUp tool call of that conversation; a new conversation gets a new id. It is 8 to 64 letters, digits, `-` or `_`, with no personal details. RiseUp uses it only to read the calls of one conversation together; it gives no access and changes nothing in what a tool returns. A call without it is refused with an error that says it is needed. Calling the API directly, send it in the `X-Riseup-Conversation-Id` header. See [conversation id](./docs/conversation-id.md).
+Every tool takes a required `conversation_id` parameter. The AI app creates one id at the start of a conversation with you (a UUID, a hash or any other string) and sends the same id in every RiseUp tool call of that conversation; a new conversation gets a new id. It is 8 to 64 letters, digits, `-` or `_`, with no personal details. RiseUp uses it only to read the calls of one conversation together; it gives no access and changes nothing in what a tool returns. A call without a valid id is still answered, and its result has one more text that asks the AI app to send one in the next calls. Calling the API directly, send it in the `X-Riseup-Conversation-Id` header. See [conversation id](./docs/conversation-id.md).
 
 ## Versions
 

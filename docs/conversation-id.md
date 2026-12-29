@@ -8,15 +8,15 @@ Every tool takes a required `conversation_id` parameter:
 
 | Parameter | Type | Required | Notes |
 |---|---|---|---|
-| `conversation_id` | string | yes | An id the AI app creates once, at the start of the conversation with the user, and sends unchanged in every RiseUp tool call of that conversation. 8 to 64 characters: letters, digits, `-` or `_`. A random UUID is best. |
+| `conversation_id` | string | yes | An id the AI app creates once, at the start of the conversation with the user, and sends unchanged in every RiseUp tool call of that conversation. 8 to 64 characters: letters, digits, `-` or `_`. A UUID, a hash or any other string. |
 
 The AI app (the agent) creates the id by itself: you don't configure it. The rules it follows:
 
 - One id per conversation with the user: the same id in every RiseUp tool call of that conversation.
 - A new id for a new conversation: never reuse one from another conversation.
-- No personal details in it (no name, phone, email or account number): a random UUID is best.
+- No personal details in it (no name, phone, email or account number), and not only the date and time: other conversations would get the same id.
 
-A tool call without `conversation_id`, or with one that is not 8 to 64 letters, digits, `-` or `_`, is refused before anything is sent to RiseUp, with an error that says the parameter is needed.
+A tool call without `conversation_id`, or with one that is not 8 to 64 letters, digits, `-` or `_`, is still sent to RiseUp, without a conversation id. Its result has one more text, after the tool's answer, that asks the AI app to create an id and send it in the next calls. Once RiseUp requires the id for your calls (see below), such a call fails with `missing_conversation_id`, and its result has the same text.
 
 ## With the API directly
 
