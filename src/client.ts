@@ -93,8 +93,9 @@ export class RiseupApiError extends Error {
   }
 }
 
-export async function riseupGet<T>(config: RiseupClientConfig, path: string): Promise<T> {
-  return _request<T>(config, path, { method: 'GET' });
+// `signal` aborts the request (e.g. AbortSignal.timeout), which then fails like any network error.
+export async function riseupGet<T>(config: RiseupClientConfig, path: string, signal?: AbortSignal): Promise<T> {
+  return _request<T>(config, path, { method: 'GET', signal });
 }
 
 // For the one read whose empty 2xx body means "nothing there" (a month without a budget, from an API that did not
@@ -112,7 +113,7 @@ export async function riseupPost<T>(config: RiseupClientConfig, path: string, bo
 async function _request<T>(
   config: RiseupClientConfig,
   path: string,
-  init: { method: 'GET' | 'POST', body?: string, headers?: Record<string, string>, emptyBodyIsNull?: boolean },
+  init: { method: 'GET' | 'POST', body?: string, headers?: Record<string, string>, emptyBodyIsNull?: boolean, signal?: AbortSignal },
 ): Promise<T> {
   const url = `${config.apiBase}${path}`;
   const conversationId = conversationContext.getStore();
@@ -127,6 +128,7 @@ async function _request<T>(
         ...init.headers,
       },
       ...(init.body === undefined ? {} : { body: init.body }),
+      ...(init.signal ? { signal: init.signal } : {}),
     });
   } catch (e) {
     const cause = (e as { cause?: { code?: string, message?: string } }).cause;
