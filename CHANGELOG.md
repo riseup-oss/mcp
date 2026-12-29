@@ -40,6 +40,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Transaction type actions, for tokens with the `budget:read` and `budget:write` scopes:
+  `make_transactions_fixed` (a new recurring sequence from each variable transaction, in
+  a fixed category, once in 1 to 24 months), `make_transactions_not_fixed`,
+  `exclude_transactions` and `include_transactions` (each up to 50 transactions per
+  call). Each returns `{ updated, error }` and needs the user's approval before every
+  call. They share the 30 calls per customer per day of the category actions. Backed by
+  `POST /api/external/actions/...`; see the
+  [transaction type actions reference](./docs/reference/transaction-type-actions.md).
+
 - `get_budget` (and `GET /api/external/budget/:budgetDate`) now returns the month's
   plan as the RiseUp app shows it: `riseupGoal` (the monthly goal),
   `riseupGoalWasSetManually` (the customer set it, or RiseUp calculated it),

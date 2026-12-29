@@ -1,8 +1,11 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { z } from 'zod';
 import { RiseupApiError, type RiseupClientConfig } from '../src/client.js';
+import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import {
-  changeBusinessNamesCategoryInputSchema, changeSequenceCategoryInputSchema, changeTransactionsCategoryInputSchema, runCategoryAction, UNCONFIRMED_MESSAGE,
+  changeBusinessNamesCategoryInputSchema, changeSequenceCategoryInputSchema, changeTransactionsCategoryInputSchema, excludeTransactionsInputSchema,
+  includeTransactionsInputSchema, makeTransactionsFixedInputSchema, makeTransactionsNotFixedInputSchema, registerCategoryActionTools, runCategoryAction,
+  UNCONFIRMED_MESSAGE,
 } from '../src/tools/category-actions.js';
 import { fetchLatestVersion } from '../src/tools/version.js';
 
@@ -30,6 +33,63 @@ describe('category action input', () => {
     expect(names.parse({ business_names: [' מט"ח / המרה '], category: 'משתנות' }).business_names).toEqual([' מט"ח / המרה ']);
     expect(names.safeParse({ business_names: Array.from({ length: 21 }, (_, i) => `b${i}`), category: 'רכב' }).success).toBe(false);
     expect(z.object(changeSequenceCategoryInputSchema).safeParse({ transaction_id: '', category: 'ביטוח' }).success).toBe(false);
+  });
+});
+
+describe('transaction type actions', () => {
+  type Registered = { name: string, description: string, handler: (input: Record<string, unknown>) => Promise<{ isError?: boolean }> };
+  function registered(): Registered[] {
+    const tools: Registered[] = [];
+    registerCategoryActionTools({
+      registerTool: (name: string, config: { description: string }, handler: Registered['handler']) => tools.push({ name, description: config.description, handler }),
+    } as unknown as McpServer);
+    return tools;
+  }
+
+  it('takes 1 to 50 transactions to make fixed, with a category and an optional period of 1 to 24 months', () => {
+    const fixed = z.object(makeTransactionsFixedInputSchema);
+    const input = { transaction_ids: ['t1', 't2'], category: 'ביטוח' };
+    expect(fixed.parse(input)).toEqual(input);
+    [1, 2, 12, 24].forEach(months => expect(fixed.safeParse({ ...input, months_period: months }).success).toBe(true));
+    [0, 25, 1.5, '2'].forEach(months => expect(fixed.safeParse({ ...input, months_period: months }).success).toBe(false));
+    expect(fixed.safeParse({ transaction_ids: ['t1'] }).success).toBe(false);
+    expect(fixed.safeParse({ ...input, transaction_ids: [] }).success).toBe(false);
+    expect(fixed.safeParse({ ...input, transaction_ids: Array.from({ length: 51 }, (_, i) => `t${i}`) }).success).toBe(false);
+  });
+
+  it.each([
+    ['make_transactions_not_fixed', makeTransactionsNotFixedInputSchema], ['exclude_transactions', excludeTransactionsInputSchema],
+    ['include_transactions', includeTransactionsInputSchema],
+  ])('%s takes 1 to 50 transactions', (_tool, schema) => {
+    const transactions = z.object(schema);
+    expect(transactions.safeParse({ transaction_ids: ['t1', 't2'] }).success).toBe(true);
+    expect(transactions.safeParse({ transaction_ids: [] }).success).toBe(false);
+    expect(transactions.safeParse({ transaction_ids: Array.from({ length: 51 }, (_, i) => `t${i}`) }).error?.issues[0]?.message)
+      .toBe('At most 50 items per call: send the rest in further calls');
+  });
+
+  it('registers each as its own tool, which needs the user\'s approval and posts to its own route', async () => {
+    process.env.RISEUP_PAT = VALID_TOKEN;
+    const tools = registered().filter(tool => !tool.name.startsWith('change_'));
+    expect(tools.map(tool => tool.name))
+      .toEqual(['make_transactions_fixed', 'make_transactions_not_fixed', 'exclude_transactions', 'include_transactions']);
+    const routes = ['make-transactions-fixed', 'make-transactions-not-fixed', 'exclude-transactions', 'include-transactions'];
+    for (const [index, tool] of tools.entries()) {
+      expect(tool.description).toContain('MANDATORY HUMAN APPROVAL');
+      expect(tool.description).toContain('For this tool the exact change is');
+      const fetchSpy = mockResponse(200, { updated: true, error: null });
+      // eslint-disable-next-line no-await-in-loop
+      expect((await tool.handler({ transaction_ids: ['t1'] })).isError).toBeUndefined();
+      expect(String(fetchSpy.mock.calls.at(-1)?.[0])).toMatch(new RegExp(`/api/external/actions/${routes[index]}$`));
+    }
+    expect(tools[0]?.description).toContain('ask them: do not assume it is every month');
+  });
+
+  it('answers the API\'s refusal as an error result', async () => {
+    process.env.RISEUP_PAT = VALID_TOKEN;
+    const exclude = registered().find(tool => tool.name === 'exclude_transactions');
+    mockResponse(400, { updated: false, error: 'These transactions are already excluded from the cashflow. Transactions: t1. Nothing was changed.' });
+    expect(await exclude?.handler({ transaction_ids: ['t1'] })).toMatchObject({ isError: true });
   });
 });
 
@@ -69,7 +129,7 @@ describe('runCategoryAction', () => {
     mockResponse(403, { error: 'missing_scope', required: 'budget:write', availableOnToken: ['budget:read'] });
     const result = await runCategoryAction('change-business-names-category', {}, CONFIG);
     expect(result.updated).toBe(false);
-    expect(result.error).toBe('Changing categories needs both the budget:read and budget:write permissions, and RiseUp did not accept this token'
+    expect(result.error).toBe('A change needs both the budget:read and budget:write permissions, and RiseUp did not accept this token'
       + ' for the change. Nothing was changed. Sending it again won\'t help: the user needs to create a new RiseUp token with both permissions.');
     expect(result.error).not.toMatch(/missing|Your token has/i);
   });

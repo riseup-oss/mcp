@@ -15,7 +15,8 @@ export const FEEDBACK_TOOL_NAMES = [
   'get_benchmarks_data', 'get_future_bank_balances_prediction', 'get_future_bank_balances_prediction_for_business_customers',
   'get_savings_data', 'get_investments_data', 'get_loans_data',
   'get_latest_version', 'change_transactions_category', 'change_sequence_category', 'change_business_names_category',
-  'change_payment_app_addressees_category', 'send_riseup_feedback',
+  'change_payment_app_addressees_category', 'make_transactions_fixed', 'make_transactions_not_fixed', 'exclude_transactions',
+  'include_transactions', 'send_riseup_feedback',
 ] as const;
 
 export type FeedbackInput = {

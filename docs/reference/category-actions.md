@@ -10,7 +10,7 @@ Every response carries `X-Riseup-Token-Ref` for correlation.
 
 Every request needs an `X-Riseup-Conversation-Id` header: an id you create once per conversation and send with every call of it. With the MCP tool it is the required `conversation_id` parameter. See [conversation id](../conversation-id.md).
 
-These endpoints back the `change_transactions_category`, `change_sequence_category`, `change_business_names_category` and `change_payment_app_addressees_category` MCP tools. **They are the only endpoints that change your data.** Each one does what you can do yourself in the RiseUp app when you move a transaction to another category. A token without `budget:write` can't call them.
+These endpoints back the `change_transactions_category`, `change_sequence_category`, `change_business_names_category` and `change_payment_app_addressees_category` MCP tools. **Together with the [transaction type actions](./transaction-type-actions.md) (fixed / not fixed, excluded / included) they are the only endpoints that change your data.** Each one does what you can do yourself in the RiseUp app when you move a transaction to another category. A token without `budget:write` can't call them.
 
 | Tool | Endpoint | What it changes |
 |---|---|---|
@@ -101,7 +101,7 @@ Moves specific expense transactions to another category: only these transactions
 
 Supported: variable (non-fixed) expense transactions that count in the cashflow. In the transactions endpoint these have `isIncome: false`, `commitmentId: null` and `isExcluded: false`.
 
-Refused: income transactions; fixed (recurring) transactions (use `change-sequence-category`); excluded transactions (include them in the cashflow first, in the RiseUp app).
+Refused: income transactions; fixed (recurring) transactions (use `change-sequence-category`); excluded transactions (include them in the cashflow first, with [`include-transactions`](./transaction-type-actions.md)).
 
 ```bash
 curl -X POST -H "Authorization: Bearer riseup_pat_..." -H "X-Riseup-Conversation-Id: $CONVERSATION_ID" -H "Content-Type: application/json" \
@@ -121,7 +121,9 @@ Changes the category of a fixed (recurring) sequence, such as a salary, rent, in
 The category name is **not checked against a list**. A name you don't have yet for that kind creates a new category with exactly that name, so a typo or a near-duplicate of an existing name (`ביטוחים` next to `ביטוח`) creates a category you didn't want. Pick an existing category whenever one fits:
 
 - first, a category you already have for fixed items of that kind (`categoryLabel` of your other fixed transactions);
-- otherwise one of RiseUp's standard ones. For an expense sequence: `ביטוח`, `דיגיטל`, `הלוואה`, `תשלומים`, `תרומה`, `מנויים`, `חינוך`, `דיור`, `לחסכון`. For an income sequence: `משכורת`, `דיור`, `קצבאות`.
+- otherwise one of RiseUp's standard ones. For an expense sequence: `ביטוח`, `דיגיטל`, `הלוואה`, `תשלומים`, `תרומה`, `מנויים`, `חינוך`, `דיור`, `אחר`, `לחסכון`. For an income sequence: `משכורת`, `דיור`, `קצבאות`.
+
+Any other name is accepted as it is, also the name of one of your tracked categories (e.g. `קניות`): it makes a fixed category of that name, separate from the tracked one. Outer spaces are dropped and repeated spaces become one.
 
 Refused: a transaction id that isn't found, and a transaction that isn't fixed (it has no sequence).
 
@@ -162,7 +164,7 @@ Sets the category of payment-app addressees (the person or business paid through
 
 ## Rate limit
 
-30 category-change calls per customer per day, shared by the four endpoints (one call can carry up to 50 transactions or 20 names). A refused call (`400`) doesn't count. Over the limit you get `429` with `updated: false` and an `error` that says the limit was reached. The general per-token limits in [rate limits](../rate-limits.md) apply too. On these endpoints their `429` also has the action shape: `updated: false` and an `error` sentence that says the general request limit was reached and when to send again (not `error: "rate_limit_exceeded"`), next to the usual `window` and `retryAfterSeconds` fields and the `Retry-After` header.
+30 change calls per customer per day, shared by the four endpoints and the four [transaction type actions](./transaction-type-actions.md) (one call can carry up to 50 transactions or 20 names). A refused call (`400`) doesn't count. Over the limit you get `429` with `updated: false` and an `error` that says the limit was reached. The general per-token limits in [rate limits](../rate-limits.md) apply too. On these endpoints their `429` also has the action shape: `updated: false` and an `error` sentence that says the general request limit was reached and when to send again (not `error: "rate_limit_exceeded"`), next to the usual `window` and `retryAfterSeconds` fields and the `Retry-After` header.
 
 ## Errors
 
