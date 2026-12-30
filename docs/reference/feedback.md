@@ -27,9 +27,15 @@ JSON body:
 | `tool_name` | string | no | The MCP tool the report is about, e.g. `get_budget` |
 | `user_goal` | string | no | Your goal in a few words, with no personal details, e.g. `plan next month's budget`. Up to 200 characters. |
 | `platform` | string | no | The AI app the report came from, e.g. `claude`, `openai`, `cursor`, `gemini`, `myco`, or the app's own name. Up to 50 characters, without `< > { } [ ] \ /`. The `send_riseup_feedback` tool fills it from the MCP handshake. |
-| `feedback_text` | string | yes | The feedback or bug description, 20 to 2,000 characters, English or Hebrew |
+| `feedback_text` | string | yes | The feedback or bug description, 20 to 2,000 characters, English or Hebrew. The `send_riseup_feedback` tool asks the AI app to end it with a JSON object (see below). |
 
 `feedback_text` and `user_goal` are product feedback only: no code and no instructions. The characters `< > { } [ ] \ /` are replaced with spaces, and `feedback_text` must still have 20 characters without them. Don't include customer data such as amounts, balances, transaction dates, merchant names, account nicknames, names of people, ID, phone, account or card numbers, or emails. RiseUp already knows which customer the token belongs to.
+
+The `send_riseup_feedback` tool asks the AI app to end `feedback_text` with a JSON object that helps RiseUp reproduce the problem. It is text inside `feedback_text` itself, at its end, not another field of the request. It holds: the time it happened, each RiseUp tool call that led to it with its parameters, and the `conversation_id` if known. A parameter value that is customer data is written as `"REDACTED"`, with its key kept. It counts in the 2,000 characters, and its presence is not checked:
+
+```
+{"occurred_at": "<ISO 8601 time with timezone>", "tool_calls": [{"tool": "<tool name>", "parameters": {"<name>": "<value>"}}], "conversation_id": "<id, if known>"}
+```
 
 ```bash
 curl -X POST -H "Authorization: Bearer riseup_pat_..." -H "X-Riseup-Conversation-Id: $CONVERSATION_ID" -H "Content-Type: application/json" \
