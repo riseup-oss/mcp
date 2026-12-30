@@ -69,7 +69,7 @@ A few endpoints have their own limit per customer, on top of the general ones:
 | Endpoint | Limit | `429` body |
 |---|---|---|
 | [Latest version](./reference/latest-version.md) | 10 calls per minute | `{ "error": "rate_limit_exceeded", "window": "minute", "retryAfterSeconds": 60 }` |
-| [Category actions](./reference/category-actions.md) (the four together) | 30 calls per day | `{ "updated": false, "error": "..." }` |
+| [Category actions](./reference/category-actions.md) and [transaction type actions](./reference/transaction-type-actions.md) (the eight together) | 30 calls per day | `{ "updated": false, "error": "..." }` |
 | [Feedback](./reference/feedback.md) | 5 reports per day | `{ "status": "rate_limited" }` |
 
 These are counted per customer, across all the customer's tokens.

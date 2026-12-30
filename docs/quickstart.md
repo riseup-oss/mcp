@@ -68,4 +68,5 @@ With the matching scopes on your token, you can also ask things like "What's my 
 - [Recurring charges reference](./reference/recurring-charges.md) — the endpoint behind `get_recurring_charges`.
 - [Latest version reference](./reference/latest-version.md) — what a version is, and how to tell that your data changed.
 - [Category actions reference](./reference/category-actions.md) — changing categories with a `budget:write` token.
+- [Transaction type actions reference](./reference/transaction-type-actions.md) — making a transaction fixed or not fixed, and excluding it from the cashflow or including it back, with a `budget:write` token.
 - [Mortgages](./reference/mortgages.md), [current balances](./reference/current-balances.md), [historical balances](./reference/historical-balances.md) and [benchmarks](./reference/benchmarks.md) references — the endpoints behind the other tools.

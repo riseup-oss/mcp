@@ -24,7 +24,7 @@ So there are only two kinds of response:
 - **It has an `error` field**: the call failed, and the field says why. It carries no data.
 - **It has no `error` field**: the call succeeded. If its data is empty (no transactions, a month without a budget, no months with data), RiseUp found no data for you with these parameters. An empty result always has a body with its fields, empty.
 
-(The four `change_*_category` actions are the one exception: they always answer `{ "updated", "error" }`, with `"error": null` on success.)
+(The actions that change data, the four `change_*_category` tools and `make_transactions_fixed`, `make_transactions_not_fixed`, `exclude_transactions`, `include_transactions`, are the one exception: they always answer `{ "updated", "error" }`, with `"error": null` on success.)
 
 The MCP tools report a failure the same way: the tool result is marked `isError` and its JSON has an `error` field with the explanation, plus the API's `code`, the HTTP `status` and the missing `required` scope when the API answered.
 
@@ -83,7 +83,7 @@ The scope each MCP tool needs:
 | `benchmarks:read` | `get_benchmarks_data` |
 | `savings-investments:read` | `get_savings_data`, `get_investments_data` |
 | `loans:read` | `get_loans_data` |
-| `budget:read` **and** `budget:write` | `change_transactions_category`, `change_sequence_category`, `change_business_names_category`, `change_payment_app_addressees_category` |
+| `budget:read` **and** `budget:write` | `change_transactions_category`, `change_sequence_category`, `change_business_names_category`, `change_payment_app_addressees_category`, `make_transactions_fixed`, `make_transactions_not_fixed`, `exclude_transactions`, `include_transactions` |
 | `balances:read` **and** `budget:read` | `get_future_bank_balances_prediction` |
 
 `get_riseup_context`, `get_riseup_insights` and `send_riseup_feedback` need no scope: any valid token can call them. `get_riseup_insights` returns only the insights the token's scopes cover (see its [reference](./reference/riseup-insights.md)).

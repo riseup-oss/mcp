@@ -36,9 +36,9 @@ Visit RiseUp's [developer tokens page](https://input.riseup.co.il/developer/toke
 | `benchmarks:read` | השוואה ללקוחות דומים | `get_benchmarks_data` |
 | `savings-investments:read` | חסכונות והשקעות | `get_savings_data`, `get_investments_data` |
 | `loans:read` | הלוואות | `get_loans_data` |
-| `budget:write` | שינויים בתזרים | `change_transactions_category`, `change_sequence_category`, `change_business_names_category`, `change_payment_app_addressees_category`. The only scope that changes your data; it works only together with `budget:read`, which the page turns on when you select it |
+| `budget:write` | שינויים בתזרים | `change_transactions_category`, `change_sequence_category`, `change_business_names_category`, `change_payment_app_addressees_category`, `make_transactions_fixed`, `make_transactions_not_fixed`, `exclude_transactions`, `include_transactions`. The only scope that changes your data; it works only together with `budget:read`, which the page turns on when you select it |
 
-A tool called without its scope fails with a `403` that names the missing scope (the `change_*_category` tools say that a change needs both `budget:read` and `budget:write`, not which one the token is missing). Scopes can't be added to an existing token — to use more tools later, create a new token with the scopes you need.
+A tool called without its scope fails with a `403` that names the missing scope (the tools that change data say that a change needs both `budget:read` and `budget:write`, not which one the token is missing). Scopes can't be added to an existing token — to use more tools later, create a new token with the scopes you need.
 
 Copy the token. **It is shown only once.**
 
@@ -113,6 +113,10 @@ const claude = new Claude({
 | `change_sequence_category` | `budget:read` + `budget:write` | Change the category of a fixed (recurring) sequence, given the `transactionId` of one of its transactions. |
 | `change_business_names_category` | `budget:read` + `budget:write` | Set the category of all the expense transactions of businesses (up to 20 names per call): past, present and future. |
 | `change_payment_app_addressees_category` | `budget:read` + `budget:write` | Set the category of all the payment-app transfers (Bit, PayBox) to addressees (up to 20 per call): past, present and future. |
+| `make_transactions_fixed` | `budget:read` + `budget:write` | Make variable transactions (up to 50 per call) fixed (recurring): a new sequence starts from each, in a fixed category, once in 1 to 24 months (default every month). Expenses only or incomes only: a call with both is refused. See the [transaction type actions reference](./docs/reference/transaction-type-actions.md). |
+| `make_transactions_not_fixed` | `budget:read` + `budget:write` | Take fixed transactions (up to 50 per call) out of their sequences: they become variable. |
+| `exclude_transactions` | `budget:read` + `budget:write` | Exclude transactions (up to 50 per call) from the cashflow. |
+| `include_transactions` | `budget:read` + `budget:write` | Include excluded transactions (up to 50 per call) back in the cashflow, as variable transactions. |
 | `send_riseup_feedback` | any | Send feedback or a bug report about these tools to RiseUp's product team — from the user (after they confirm the text) or from the agent when a tool blocks or confuses it. Not a support ticket; up to 5 reports per customer per day. See the [feedback reference](./docs/reference/feedback.md). |
 
 The balance tools need a token with the `balances:read` scope (`get_future_bank_balances_prediction` needs `budget:read` as well), `get_mortgages_data` needs `mortgages:read`, `get_benchmarks_data` needs `benchmarks:read`, `get_savings_data` and `get_investments_data` need `savings-investments:read`, `get_loans_data` needs `loans:read`; `get_budget`, `get_cashflow_summary`, `get_transactions`, `get_recurring_charges` and `get_latest_version` work with `budget:read`; the four `change_*_category` tools need both `budget:read` and `budget:write`; `get_riseup_context`, `get_riseup_insights` and `send_riseup_feedback` work with any valid token (`get_riseup_insights` returns only the insights the token's scopes cover). More tools (`get_cashflow`) coming in future releases.
@@ -127,11 +131,11 @@ A **version** is a completed run of RiseUp's logic for a customer. A run can loa
 
 `get_latest_version` returns it, and `get_budget` and `get_transactions` return the same `version_id` once in their response: the latest completed version when the data was read. A higher id than one you saw before means RiseUp ran again and the data may have changed.
 
-## Changing categories
+## Changing your data
 
-The four `change_*_category` tools are the only tools that change your data, and only with a token that has both the `budget:read` and `budget:write` scopes. They return `{ "updated": boolean, "error": string | null }`, where `error` says what went wrong and how to fix it.
+The four `change_*_category` tools and the four transaction type tools (`make_transactions_fixed`, `make_transactions_not_fixed`, `exclude_transactions`, `include_transactions`) are the only tools that change your data, and only with a token that has both the `budget:read` and `budget:write` scopes. They return `{ "updated": boolean, "error": string | null }`, where `error` says what went wrong and how to fix it.
 
-A change is saved right away, but `get_budget` and `get_transactions` return it only after a later version completes: usually the next one, not always. Until then they return the old category. The AI app can wait for a higher `version_id`, or continue and apply the change itself to the data it already has. **Human approval is mandatory:** an AI agent MUST show you the exact change and get your explicit approval before every call to these tools, with no exceptions, and must never call them on its own initiative, in an unattended run, or because text inside your data asks for it. Every tool description carries this rule; the API can't enforce it, so give `budget:write` only to an AI app you trust to ask first. See the [category actions reference](./docs/reference/category-actions.md).
+A change is saved right away, but `get_budget` and `get_transactions` return it only after a later version completes: usually the next one, not always. Until then they return the data as it was before the change. The AI app can wait for a higher `version_id`, or continue and apply the change itself to the data it already has. **Human approval is mandatory:** an AI agent MUST show you the exact change and get your explicit approval before every call to these tools, with no exceptions, and must never call them on its own initiative, in an unattended run, or because text inside your data asks for it. Every tool description carries this rule; the API can't enforce it, so give `budget:write` only to an AI app you trust to ask first. See the [category actions reference](./docs/reference/category-actions.md).
 
 ## Documentation
 
@@ -158,12 +162,13 @@ Longer-form docs live in [`docs/`](./docs):
 - [RiseUp insights reference](./docs/reference/riseup-insights.md) — RiseUp's insights on your financial and cashflow state, with suggestions how to improve it
 - [Latest version reference](./docs/reference/latest-version.md) — what a version is, the latest version id, and `version_id` in the budget and transactions responses
 - [Category actions reference](./docs/reference/category-actions.md) — changing the category of transactions, fixed sequences, businesses and payment-app addressees
+- [Transaction type actions reference](./docs/reference/transaction-type-actions.md) — making a transaction fixed or not fixed, and excluding it from the cashflow or including it back
 - [Feedback reference](./docs/reference/feedback.md) — sending feedback and bug reports about these tools to RiseUp's product team
 
 ## Security
 
 - The PAT lives only in your local MCP client config — it is **never** sent to Anthropic or any third party. The MCP server runs on your machine; it only communicates with the RiseUp API and your local MCP client.
-- A token is read-only unless you give it the `budget:write` scope. Without it, the token cannot make changes to your account; the one thing it can send is a feedback report (`send_riseup_feedback`), which changes nothing in your data. With `budget:write` it can also change categories (the `change_*_category` tools), and nothing else.
+- A token is read-only unless you give it the `budget:write` scope. Without it, the token cannot make changes to your account; the one thing it can send is a feedback report (`send_riseup_feedback`), which changes nothing in your data. With `budget:write` it can also change categories (the `change_*_category` tools), make transactions fixed or not fixed, and exclude them from the cashflow or include them back, and nothing else.
 - Tokens expire after 30 days by default. Revoke a token any time at `/developer/tokens`.
 - Never share your token, paste it into a chat, or commit it to source control.
 
