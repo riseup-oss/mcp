@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-30
+
 ### Changed
 
 - **Every tool now takes a required `conversation_id` parameter**: an id the AI
@@ -52,18 +54,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   after the current one can be requested by its `YYYY-MM`. If reading the plan
   fails, the whole call fails with an error; a budget is never returned with part
   of these fields because of a problem.
-- The tools list is now built for the token's customer. A business customer gets the new
-  tool `get_future_bank_balances_prediction_for_business_customers` (`balances:read` +
-  `budget:read`) and not `get_future_bank_balances_prediction`; every other customer's
-  list is unchanged. Both tools' descriptions tell the AI app that a customer has only one
-  of the two and to call only the one in its tools list, and the API refuses a call to
-  the other one with a `409` whose message names the tool to call. The server asks
-  `GET /api/external/connection` once, when it starts (any valid token), so a change shows the next time
-  the AI app starts the server. When it gets no answer within 5 seconds, or the API
-  fails, it lists both prediction tools; with a token the API rejects, or an API that
-  doesn't have the check, it gives the regular list.
+- New tool `get_future_bank_balances_prediction_for_business_customers` (`balances:read` +
+  `budget:read`), for business customers only, and **`get_future_bank_balances_prediction`
+  is renamed `get_future_bank_balances_prediction_for_private_customers`**: it is for
+  private customers only. The old name is no longer in the tools list; for a short time a
+  call to it is still served, as a call to the new name, for AI apps that still hold the
+  tools list from before. The tools list is the same for
+  every customer and has both tools; the API refuses a call to the tool of the other type
+  of customer with a `409` whose message says which type of customer can't call it and
+  names the tool to call. The message names the tools by their new names, so this version
+  needs the RiseUp API that has the rename.
+- New tool `get_customer_type` (any valid token): returns
+  `{ "customer_type": "private_customer" }` or `"business_customer"`. The server's new
+  instructions and the tools' descriptions tell the AI app to call it once, at the start
+  of a conversation, and to choose the tools it calls by the customer's type too. It asks
+  `GET /api/external/connection` when it is called; when it gets no answer within 5
+  seconds, or the API fails, it answers `private_customer`. Without a valid token (a
+  missing one, or a `401` / `403` of the API) it fails with that error, like any other tool.
 
-  The new tool takes the incomes, expenses and VAT payments the business expects until
+  The business customers' tool takes the incomes, expenses and VAT payments the business expects until
   the prediction date and RiseUp doesn't predict (`expectedIncomes`, `expectedExpenses`,
   `expectedVatPayments`: lists of `expectedDate`, `expectedAmount`, `label`,
   `accountNumber`, `sourceType`):

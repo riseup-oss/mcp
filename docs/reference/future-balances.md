@@ -10,7 +10,7 @@ Every response carries `X-Riseup-Token-Ref` for correlation.
 
 Every request needs an `X-Riseup-Conversation-Id` header: an id you create once per conversation and send with every call of it. With the MCP tool it is the required `conversation_id` parameter. See [conversation id](../conversation-id.md).
 
-This endpoint backs the `get_future_bank_balances_prediction` MCP tool. For the current balances, see [current balances](./current-balances.md).
+This endpoint backs the `get_future_bank_balances_prediction_for_private_customers` MCP tool, which is for private customers. For the current balances, see [current balances](./current-balances.md).
 
 ## `GET /api/external/future-balances`
 
@@ -88,15 +88,17 @@ One entry per bank account:
 
 `futurePredictedBalance` = `currentBalance` − `amountToBeBilledUntilFuturePredictionDate` − `amountFixedPredictedToBeBilledUntilFuturePredictionDate`.
 
-## Which of the two prediction tools a customer has
+## Which of the two prediction tools is for which customer
 
-The MCP server gives each customer one of the two prediction tools: `get_future_bank_balances_prediction_for_business_customers` to a business customer, and `get_future_bank_balances_prediction` to every other customer. RiseUp decides which, when the server starts. An AI app knows which one it has by its tools list, and should call only the tool that is in that list: the other one is not registered, so calling it fails as an unknown tool. If the server can't find out the customer's kind when it starts (the API doesn't answer in time), it lists both tools: the API refuses a call to the one that is not the customer's with a `409` that names the one to call. Both tools' descriptions say this.
+A RiseUp customer is a private customer or a business customer, and each of the two prediction tools is only for one type: `get_future_bank_balances_prediction_for_private_customers` for a private customer, and `get_future_bank_balances_prediction_for_business_customers` for a business customer. The MCP server lists both tools for every customer. RiseUp decides the customer's type: an AI app calls `get_customer_type` at the start of a conversation (it returns `{ "customer_type": "private_customer" }` or `"business_customer"`) and calls the prediction tool of that type. A call to the tool of the other type fails: the API refuses it with a `409` whose message says which type of customer can't call the tool and names the tool to call instead. The server's instructions and both tools' descriptions say this.
 
-The API enforces the same rule on a direct call: `GET /api/external/future-balances` answers a business customer, and `POST /api/external/future-balances-for-business-customers` answers any other customer, with a `409` whose `error` is `business_customer` or `not_a_business_customer` and whose `message` names the tool to call instead.
+`get_customer_type` asks `GET /api/external/connection` (any valid token) when it is called. When it gets no answer within 5 seconds, or the API fails, it answers `private_customer`: the `409` of a prediction tool then says the customer's real type. Only an authenticated customer is answered: without a valid token (a missing one, or a `401` / `403` of the API) the tool fails with that error, like any other tool.
+
+The API enforces the same rule on a direct call: `GET /api/external/future-balances` refuses a business customer, and `POST /api/external/future-balances-for-business-customers` refuses a private customer, with a `409` whose `error` is `business_customer` or `not_a_business_customer` and whose `message` names the tool to call instead.
 
 ## `POST /api/external/future-balances-for-business-customers`
 
-For business customers. It backs the `get_future_bank_balances_prediction_for_business_customers` MCP tool, which a business customer gets in place of `get_future_bank_balances_prediction`. Same scopes and same prediction, with the incomes, expenses and VAT payments you expect until the future date that RiseUp doesn't predict (for example from your invoicing or accounting system). RiseUp counts them in this answer only and saves none of them, so send them in every call. A customer who is not a business customer can't call it: the call is refused with a `409` (see above).
+For business customers. It backs the `get_future_bank_balances_prediction_for_business_customers` MCP tool. Same scopes and same prediction, with the incomes, expenses and VAT payments you expect until the future date that RiseUp doesn't predict (for example from your invoicing or accounting system). RiseUp counts them in this answer only and saves none of them, so send them in every call. A private customer can't call it: the call is refused with a `409` (see above).
 
 JSON body:
 
@@ -151,5 +153,5 @@ A `409` answers a request with a list (also an empty one) when there is no predi
 See [the errors page](../errors.md) for the full catalog. The endpoint-specific ones:
 
 - **`400`** if `futureDateForPrediction` is missing, isn't a valid `YYYY-MM-DD` date, is before today, or is after the end of your next cashflow month. The body's `message` explains which (the same text is also in `detail`).
-- **`409`** when the endpoint is not the one for your kind of customer: `error: "business_customer"` on `GET /api/external/future-balances` for a business customer, `error: "not_a_business_customer"` on the `POST` for any other customer. The `message` names the tool to call instead.
+- **`409`** when the endpoint is not the one for your type of customer: `error: "business_customer"` on `GET /api/external/future-balances` for a business customer, `error: "not_a_business_customer"` on the `POST` for a private customer. The `message` names the tool to call instead.
 - **`401`** / **`403`** / **`429`** as documented in the auth and rate-limit pages — a `403` here usually means your token is missing `balances:read` or `budget:read`; the body's `required` names the missing one.

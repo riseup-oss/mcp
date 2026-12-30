@@ -136,15 +136,15 @@ async function _request<T>(
     throw new Error(`Network error calling ${url}: ${detail}`);
   }
   if (response.status === 401) {
-    const body = _parseJson(await response.text());
+    const body = _parseJson(await _errorText(response));
     throw new RiseupApiError(401, `RiseUp PAT was rejected (401). Token may be expired or revoked. Recreate at ${TOKENS_URL}`, body);
   }
   if (response.status === 403) {
-    const body = _parseJson(await response.text());
+    const body = _parseJson(await _errorText(response));
     throw new RiseupApiError(403, _forbiddenMessage(body), body);
   }
   if (!response.ok) {
-    const text = await response.text();
+    const text = await _errorText(response);
     const body = _parseJson(text);
     throw new RiseupApiError(
       response.status, `RiseUp API ${response.status}: ${text.slice(0, 200)}`, body, _retryAfterSeconds(response, body),
@@ -155,6 +155,12 @@ async function _request<T>(
     return (text.trim() === '' ? null : JSON.parse(text)) as T;
   }
   return (await response.json()) as T;
+}
+
+// The body of a refused response. Its status is already known, so a body that can't be read (cut off, or aborted by
+// the request's signal) is read as an empty one: the error keeps its status, and is not taken for a network error.
+function _errorText(response: Response): Promise<string> {
+  return response.text().catch(() => '');
 }
 
 function _parseJson(text: string): unknown {
