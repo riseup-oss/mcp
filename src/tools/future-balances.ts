@@ -11,8 +11,8 @@ export async function fetchFutureBankBalancesPrediction(
   return riseupGet(config, `/api/external/future-balances?${query}`);
 }
 
-// In both prediction tools' descriptions: which of the two the AI app may call
-const FUTURE_BALANCES_TOOL_CHOICE = `RiseUp has two tools that predict future balances, and a customer has only one of them: get_future_bank_balances_prediction_for_business_customers for a business customer, get_future_bank_balances_prediction for any other customer. RiseUp decides which, not you and not what the user says: yours is the one that is in your tools list. Call only that one, and never the other one, even if you know its name: RiseUp refuses a call to the other one with an error that names the tool to call. If both are in your tools list, RiseUp could not check yet which one is the customer's: call get_future_bank_balances_prediction, and if it fails saying the customer is a business customer, call the business one.`;
+// In both prediction tools' descriptions: the type of customer the tool is for, and what a call for the other type gets
+const onlyFor = (type: string, otherType: string, otherTool: string): string => `Only for ${type} customers (get_customer_type returns the customer's type): a call for a ${otherType} customer fails with an error that says this tool can't be called by ${otherType} customers and to call ${otherTool} instead.`;
 
 const FUTURE_BALANCES_COMPUTATION = `For each bank account the prediction starts from the current balance and subtracts expenses / adds incomes of:
   - transactions already known with a billing date from the balance's last update until the future date (inclusive) — e.g. credit card charges that will be billed to the account
@@ -57,7 +57,7 @@ In the answer, mention the current balance with when it was last updated, the fu
 
 export const FUTURE_BALANCES_DESCRIPTION = `Predict the balance of each of the customer's bank accounts at the end of a future date, assuming no other transactions happen until then. Use this when the user asks what their balance will be on a date, whether they will be in overdraft, or how much will be left before their salary arrives.
 
-${FUTURE_BALANCES_TOOL_CHOICE}
+${onlyFor('private', 'business', 'get_future_bank_balances_prediction_for_business_customers')}
 
 ${FUTURE_BALANCES_COMPUTATION}
 Variable expenses that haven't happened yet (e.g. future grocery shopping) are NOT included.
@@ -80,11 +80,11 @@ ${FUTURE_BALANCES_ACCOUNT_FIELDS}
 
 ${FUTURE_BALANCES_NOTES}`;
 
-// The tool business customers get in place of get_future_bank_balances_prediction (see registerAllTools).
+// The prediction tool of business customers; get_future_bank_balances_prediction_for_private_customers is the one of private customers.
 // Duplicated in the hosted connector (riseup-mcp, src/descriptions.ts): a change to it goes to both.
 export const BUSINESS_FUTURE_BALANCES_DESCRIPTION = `Predict the balance of each of the business's bank accounts at the end of a future date, together with the incomes, expenses and VAT payments expected until then that RiseUp doesn't know about and you give it. Use this when the user asks what their balance will be on a date, whether they will be in overdraft, or whether they can pay something (salaries, suppliers, VAT) on time.
 
-${FUTURE_BALANCES_TOOL_CHOICE}
+${onlyFor('business', 'private', 'get_future_bank_balances_prediction_for_private_customers')}
 
 ${FUTURE_BALANCES_COMPUTATION}
 Variable expenses that haven't happened yet are NOT included, unless you give them as expected expenses.
@@ -102,7 +102,7 @@ Before calling this tool, do these steps in order:
   3. Call get_budget (for the current month, and for the next month too when the prediction date is in it) and read what RiseUp already predicts: the fixed incomes and expenses that have not arrived yet. Look for collected items that RiseUp already has: predicted there, or already arrived as a transaction (the same payer or payee, with a close amount and date). An item given here that RiseUp already predicts is counted twice. Check every suspected duplicate with the user, and remove the ones they confirm.
   4. Show the user the final lists, exactly as you are about to send them to RiseUp, and get their approval to send them. Only then call this tool, with exactly what the user approved.
 Send [] for a kind the user confirmed has nothing expected. RiseUp does not save the expected transactions: they are used for this prediction only, so send them again in every call.
-A customer who is not a business customer in RiseUp can't use this tool: the call fails with an error that says to call get_future_bank_balances_prediction. Should \`expectedTransactionsUsed\` in an answer still be false, the expected transactions were NOT used and the balances don't include them: say so.
+Should \`expectedTransactionsUsed\` in an answer still be false, the expected transactions were NOT used and the balances don't include them: say so.
 
 ${FUTURE_BALANCES_LIMITATIONS}
   - When you gave a list of expected transactions (also an empty one) and there is no prediction, the call does not return an empty list: it fails with an error that says why (rolling credit on a credit card, or no bank account with an up-to-date balance). The expected transactions were not used: tell the user the reason, and don't retry.
@@ -197,7 +197,7 @@ export function registerBusinessFutureBalancesTool(server: McpServer): void {
 
 export function registerFutureBalancesTool(server: McpServer): void {
   server.registerTool(
-    'get_future_bank_balances_prediction',
+    'get_future_bank_balances_prediction_for_private_customers',
     {
       description: FUTURE_BALANCES_DESCRIPTION,
       inputSchema: {

@@ -4,7 +4,7 @@ import { fetchMortgagesData } from '../src/tools/mortgages.js';
 import { fetchCurrentBankBalances, fetchHistoricalBankBalances } from '../src/tools/balances.js';
 import { fetchBenchmarks } from '../src/tools/benchmarks.js';
 import { fetchBusinessFutureBankBalancesPrediction, fetchFutureBankBalancesPrediction } from '../src/tools/future-balances.js';
-import { isBusinessCustomer } from '../src/business-customer.js';
+import { getCustomerType } from '../src/tools/customer-type.js';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { fetchInvestmentsData, fetchSavingsData, registerSavingsInvestmentsTools } from '../src/tools/savings-investments.js';
 import { fetchLoansData, registerLoansTool } from '../src/tools/loans.js';
@@ -168,7 +168,7 @@ describe('a failed business prediction', () => {
   });
 });
 
-describe('isBusinessCustomer', () => {
+describe('getCustomerType', () => {
   const ENV_KEYS = ['RISEUP_PAT', 'RISEUP_API_BASE'] as const;
   const savedEnv = Object.fromEntries(ENV_KEYS.map(key => [key, process.env[key]]));
 
@@ -187,29 +187,45 @@ describe('isBusinessCustomer', () => {
     });
   });
 
-  it('asks /api/external/connection and is true only when the API says so', async () => {
+  it('asks /api/external/connection and is business_customer only when the API says so', async () => {
     const fetchSpy = mockFetch({ status: 'active', isBusinessCustomer: true });
-    await expect(isBusinessCustomer()).resolves.toBe(true);
+    await expect(getCustomerType()).resolves.toBe('business_customer');
     expect(fetchSpy.mock.calls[0]?.[0]).toBe('http://localhost:3000/api/external/connection');
     mockFetch({ status: 'active', isBusinessCustomer: false });
-    await expect(isBusinessCustomer()).resolves.toBe(false);
+    await expect(getCustomerType()).resolves.toBe('private_customer');
     mockFetch({ status: 'active' });
-    await expect(isBusinessCustomer()).resolves.toBe(false);
+    await expect(getCustomerType()).resolves.toBe('private_customer');
   });
 
-  it.each([401, 403, 404])('is false when the API refuses the question (%d): a rejected token, an API without the check', async status => {
-    jest.spyOn(globalThis, 'fetch').mockResolvedValueOnce(new Response('{}', { status }));
-    await expect(isBusinessCustomer()).resolves.toBe(false);
+  it.each([401, 403])('fails when the customer is not authenticated (%d): no type is answered', async status => {
+    jest.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response('{}', { status }));
+    await expect(getCustomerType()).rejects.toMatchObject({ status });
+    expect(errorToolResult(await getCustomerType().catch((error: unknown) => error))).toMatchObject({ isError: true });
   });
 
-  it('is undefined when it can\'t be known: an API that fails or doesn\'t answer', async () => {
-    jest.spyOn(globalThis, 'fetch').mockResolvedValueOnce(new Response('{}', { status: 503 }));
-    await expect(isBusinessCustomer()).resolves.toBeUndefined();
+  it.each([401, 403])('fails for a refusal (%d) whose body can\'t be read: the status is known, so it is not answered as private_customer', async status => {
+    const cutBody = new ReadableStream({ start: controller => controller.error(new Error('connection cut')) });
+    jest.spyOn(globalThis, 'fetch').mockResolvedValueOnce(new Response(cutBody, { status }));
+    await expect(getCustomerType()).rejects.toMatchObject({ status });
+  });
+
+  it('fails without a token, and asks nothing', async () => {
+    delete process.env.RISEUP_PAT;
+    const fetchSpy = jest.spyOn(globalThis, 'fetch');
+    await expect(getCustomerType()).rejects.toThrow('RISEUP_PAT');
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it('is private_customer when it can\'t be known: an API that fails, doesn\'t answer or doesn\'t have the check', async () => {
+    for (const status of [404, 429, 503]) {
+      jest.spyOn(globalThis, 'fetch').mockResolvedValueOnce(new Response('{}', { status }));
+      await expect(getCustomerType()).resolves.toBe('private_customer');
+    }
     jest.spyOn(globalThis, 'fetch').mockRejectedValueOnce(new Error('network down'));
-    await expect(isBusinessCustomer()).resolves.toBeUndefined();
+    await expect(getCustomerType()).resolves.toBe('private_customer');
   });
 
-  it('gives the request a timeout that aborts it, and is undefined when it is aborted', async () => {
+  it('gives the request a timeout that aborts it, and is private_customer when it is aborted', async () => {
     // A request that never answers: it ends only when its signal aborts it
     const fetchSpy = jest.spyOn(globalThis, 'fetch').mockImplementationOnce((_url, init) => new Promise((_resolve, reject) => {
       if (init?.signal?.aborted) {
@@ -217,16 +233,9 @@ describe('isBusinessCustomer', () => {
       }
     }));
     const timeoutSpy = jest.spyOn(AbortSignal, 'timeout').mockReturnValueOnce(AbortSignal.abort());
-    await expect(isBusinessCustomer()).resolves.toBeUndefined();
+    await expect(getCustomerType()).resolves.toBe('private_customer');
     expect(timeoutSpy).toHaveBeenCalledWith(5000);
     expect((fetchSpy.mock.calls[0]?.[1] as RequestInit).signal?.aborted).toBe(true);
-  });
-
-  it('is undefined without a token, and asks nothing', async () => {
-    delete process.env.RISEUP_PAT;
-    const fetchSpy = jest.spyOn(globalThis, 'fetch');
-    await expect(isBusinessCustomer()).resolves.toBeUndefined();
-    expect(fetchSpy).not.toHaveBeenCalled();
   });
 });
 

@@ -213,26 +213,22 @@ describe('send_riseup_feedback tool handler', () => {
 });
 
 describe('send_riseup_feedback tool_name', () => {
-  function registeredTools(isBusinessCustomer: boolean | undefined): string[] {
+  function registeredTools(): string[] {
     const registered: string[] = [];
-    registerAllTools({ registerTool: (name: string) => { registered.push(name); } } as unknown as McpServer, isBusinessCustomer);
+    registerAllTools({ registerTool: (name: string) => { registered.push(name); } } as unknown as McpServer);
     return registered;
   }
 
-  it('lists every tool the server registers for a business customer or for any other customer, itself included', () => {
-    const registered = new Set([...registeredTools(false), ...registeredTools(true)]);
-    expect([...FEEDBACK_TOOL_NAMES].sort()).toEqual([...registered].sort());
+  it('lists every tool the server registers, itself included', () => {
+    expect([...FEEDBACK_TOOL_NAMES].sort()).toEqual(registeredTools().sort());
   });
 
-  it('a customer gets one prediction tool: a business customer its own, any other customer the other one', () => {
-    const [regular, business] = ['get_future_bank_balances_prediction', 'get_future_bank_balances_prediction_for_business_customers'];
-    const onlyIn = (tools: string[], others: string[]) => tools.filter(tool => !others.includes(tool));
-    expect(onlyIn(registeredTools(false), registeredTools(true))).toEqual([regular]);
-    expect(onlyIn(registeredTools(true), registeredTools(false))).toEqual([business]);
-    expect(registeredTools(true)).toHaveLength(registeredTools(false).length);
-  });
-
-  it('a customer whose kind is not known gets both prediction tools', () => {
-    expect([...registeredTools(undefined)].sort()).toEqual([...FEEDBACK_TOOL_NAMES].sort());
+  it('the tools list is one for every customer: get_customer_type and the prediction tools of both types of customer, each once', () => {
+    const registered = registeredTools();
+    expect(new Set(registered).size).toBe(registered.length);
+    expect(registered).toEqual(expect.arrayContaining([
+      'get_customer_type', 'get_future_bank_balances_prediction_for_private_customers', 'get_future_bank_balances_prediction_for_business_customers',
+    ]));
+    expect(registered).not.toContain('get_future_bank_balances_prediction');
   });
 });

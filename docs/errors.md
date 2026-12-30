@@ -84,9 +84,9 @@ The scope each MCP tool needs:
 | `savings-investments:read` | `get_savings_data`, `get_investments_data` |
 | `loans:read` | `get_loans_data` |
 | `budget:read` **and** `budget:write` | `change_transactions_category`, `change_sequence_category`, `change_business_names_category`, `change_payment_app_addressees_category` |
-| `balances:read` **and** `budget:read` | `get_future_bank_balances_prediction` |
+| `balances:read` **and** `budget:read` | `get_future_bank_balances_prediction_for_private_customers` and `get_future_bank_balances_prediction_for_business_customers` |
 
-`get_riseup_context`, `get_riseup_insights` and `send_riseup_feedback` need no scope: any valid token can call them. `get_riseup_insights` returns only the insights the token's scopes cover (see its [reference](./reference/riseup-insights.md)).
+`get_customer_type`, `get_riseup_context`, `get_riseup_insights` and `send_riseup_feedback` need no scope: any valid token can call them. `get_riseup_insights` returns only the insights the token's scopes cover (see its [reference](./reference/riseup-insights.md)).
 
 ## `429 Too Many Requests`
 
