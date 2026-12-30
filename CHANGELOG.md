@@ -31,6 +31,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `{ date, budget: null, envelopes: [], excluded: [], version_id, note }`
   instead of failing on the API's empty answer: an empty result always has a
   body with its fields, empty.
+- The description of `send_riseup_feedback` now asks the AI app to end
+  `feedback_text` with a JSON object, as text inside that same field: the time
+  the issue happened (`occurred_at`), the RiseUp tool calls with their
+  parameters (`tool_calls`) and the `conversation_id` if known, with customer
+  data replaced by `"REDACTED"`. Only the text changed: nothing checks it. See the
+  [feedback reference](./docs/reference/feedback.md).
 
 ### Added
 
