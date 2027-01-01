@@ -44,6 +44,7 @@
     "typescript": "5.9.3"
   },
   "overrides": {
-    "hono": "^4.13.13"
+    "hono": "^4.13.13",
+    "js-yaml": "^3.15.3"
   }
 }

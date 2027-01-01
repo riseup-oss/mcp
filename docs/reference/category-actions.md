@@ -63,8 +63,10 @@ A call is **all or nothing**: when any item is refused (for example one unknown 
 Example of a refused call:
 
 ```json
-{ "updated": false, "error": "Unsupported category \"רכבב\". Supported categories: משתנות, רכב, כלכלה. Nothing was changed." }
+{ "updated": false, "error": "Unsupported category \"רכבב\". Supported categories: משתנות, רכב, סופר. Nothing was changed." }
 ```
+
+The supported categories are listed by the names the app shows (`סופר`, not its stored name `כלכלה`).
 
 ## When the change shows in your data
 
@@ -85,6 +87,8 @@ For `change_transactions_category`, `change_business_names_category` and `change
 
 - **`משתנות`**: the variable expenses bucket (not tracked). Always send `משתנות` to move something out of a tracked category. `אחר`, the `categoryLabel` the transactions endpoint gives a variable transaction, is accepted as the same target only when the customer has no tracked category of their own named `אחר`: if they have one, `אחר` moves the transaction into that tracked category.
 - **One of your tracked expense categories**, by the name the budget endpoint returns in `details.trackingCategory.name` of a `trackingCategory` envelope, e.g. `רכב`. For the supermarket category both its stored name `כלכלה` and the name the app shows, `סופר`, are accepted.
+
+A name is matched to your category whatever its spaces, letter case or punctuation (quotes, hyphens), and the change is saved under the category's own name: a category stored as `"רכב "`, with a trailing space, is reached by `רכב`. A name that fits more than one category this way is refused with an error that lists them: send the exact name of one.
 
 Not supported, and refused with an error: the savings categories (`__saving-hidden-category__`, `השקעה וחיסכון`, `לחסכון`), fixed-expense categories, and a category you don't track.
 
@@ -118,7 +122,7 @@ Changes the category of a fixed (recurring) sequence, such as a salary, rent, in
 | `transaction_id` | string | yes | The `transactionId` of any one transaction of the sequence: in the transactions endpoint a transaction whose `commitmentId` is not null, in the budget endpoint an actual inside a `fixed` envelope. The sequence, and whether it is an income or an expense, are taken from it |
 | `category` | string | yes | The new category name, of the same kind (expense / income) as the sequence |
 
-The category name is **not checked against a list**. A name you don't have yet for that kind creates a new category with exactly that name, so a typo or a near-duplicate of an existing name (`ביטוחים` next to `ביטוח`) creates a category you didn't want. Pick an existing category whenever one fits:
+The category name is **not checked against a list**. A name you don't have yet for that kind creates a new category with exactly that name, so a typo or a near-duplicate of an existing name (`ביטוחים` next to `ביטוח`) creates a category you didn't want. So can the name of a tracked category (`סופר`, or one you created, for a fixed expense): a name that is not an existing category of that kind, yours or one of RiseUp's built-in ones, creates a new one. A created category stays. A name is matched to an existing category of that kind whatever its spaces, letter case or punctuation, and a name that fits more than one of them is refused; an AI app is told to say that a new category may be created, and to ask you to approve it, before it sends a name you don't have yet. Pick an existing category whenever one fits:
 
 - first, a category you already have for fixed items of that kind (`categoryLabel` of your other fixed transactions);
 - otherwise one of RiseUp's standard ones. For an expense sequence: `ביטוח`, `דיגיטל`, `הלוואה`, `תשלומים`, `תרומה`, `מנויים`, `חינוך`, `דיור`, `לחסכון`. For an income sequence: `משכורת`, `דיור`, `קצבאות`.

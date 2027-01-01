@@ -11,6 +11,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The category-change tools match a category name to the customer's category
+  whatever its spaces, letter case or punctuation (quotes, hyphens), and save
+  the change under the category's own name. A name that fits more than one
+  category is refused with an error that lists them. A tracked category stored
+  with a trailing space used to be refused as unsupported. The supported
+  categories in an "Unsupported category" error are listed by the names the app
+  shows (`סופר`, not `כלכלה`).
+- `change_sequence_category`: its description now tells the AI app to warn the
+  user, and get their approval, before it sends a category name the customer
+  doesn't have yet, which creates a new category (also when it is the name of a
+  tracked category).
+
 - **Every tool now takes a required `conversation_id` parameter**: an id the AI
   app creates once per conversation with the user (a UUID, a hash or any other
   string of 8 to 64 letters, digits, `-` or `_`) and sends unchanged in every

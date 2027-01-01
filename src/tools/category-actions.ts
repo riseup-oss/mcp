@@ -31,7 +31,8 @@ Limit: 30 category-change calls per customer per day, across the four change_*_c
 const TARGET_CATEGORY = `  - category (string, required): the target category. One of:
       - "משתנות": the variable expenses bucket (not tracked). Always send "משתנות" to move something out of a tracked category. "אחר", the categoryLabel that get_transactions gives a variable transaction, is accepted as the same target only when the customer has no tracked category of their own named "אחר": if they have one, "אחר" moves the transaction into that tracked category.
       - The name of one of the customer's tracked expense categories, as get_budget returns it in details.trackingCategory.name of a 'trackingCategory' envelope (e.g. "רכב"). For the supermarket category both its stored name "כלכלה" and the name the app shows, "סופר", are accepted.
-    Not supported (an error, nothing changes): the savings categories ("__saving-hidden-category__", "השקעה וחיסכון", "לחסכון"), fixed-expense categories, and a category the customer doesn't track. The error lists the categories that are supported.`;
+    A name is matched to the customer's category whatever its spaces, letter case or punctuation (quotes, hyphens), and the change is saved under the category's own name. A name that fits more than one category this way is refused with an error that lists them: send the exact name of one.
+    Not supported (an error, nothing changes): the savings categories ("__saving-hidden-category__", "השקעה וחיסכון", "לחסכון"), fixed-expense categories, and a category the customer doesn't track. The error lists the categories that are supported, by the names the app shows (so "סופר", not "כלכלה").`;
 
 export const CHANGE_TRANSACTIONS_CATEGORY_DESCRIPTION = `Move specific expense transactions to another category: only these transactions, not other or future transactions of the same business. For all the transactions of a business, including future ones, use change_business_names_category; for all the payment-app transfers to one person, use change_payment_app_addressees_category.
 
@@ -58,7 +59,9 @@ Input parameters:
   - category (string, required): the new category name, of the same kind (expense / income) as the sequence. Pick an existing category whenever one fits:
       - first, a category the customer already has for fixed items of that kind (categoryLabel of their other fixed transactions in get_transactions);
       - otherwise one of RiseUp's standard ones. For an expense sequence: "ביטוח", "דיגיטל", "הלוואה", "תשלומים", "תרומה", "מנויים", "חינוך", "דיור", "לחסכון". For an income sequence: "משכורת", "דיור", "קצבאות".
-    The name is not checked against a list: a name the customer doesn't have yet for that kind creates a new category with exactly that name. So a typo, or a near-duplicate of an existing name ("ביטוחים" next to "ביטוח"), creates a category the customer didn't want. Send a new name only when the user asked for that exact name. Up to 100 characters.
+    A name is matched to a category the customer already has for that kind whatever its spaces, letter case or punctuation (a name that fits more than one of them is refused: send the exact name). Up to 100 characters.
+    WARNING, a new category is created without any error or warning: a name that is not an existing category of that kind (the customer's own, or one of RiseUp's built-in ones) creates a new category with exactly that name, and the created category stays. This can happen with a typo, with a near-duplicate of an existing name ("ביטוחים" next to "ביטוח"), with a category of the other kind, and with the name of a tracked category (e.g. "סופר", or one the customer created, for a fixed expense: a new fixed category with that name is created).
+    So before every call, check the name against the customer's existing categories of that kind and the standard ones above. If it is not one of them, tell the user explicitly that the change may create a new category with that exact name, and call the tool only after the user approved creating it; approving the category change alone is not enough.
 
 ${ACTION_RESULT}`;
 
